@@ -14,7 +14,7 @@ The binary and any device logs stay outside this repository. A different firmwar
 
 ## Phase B2: offline Bluetooth prototype
 
-`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants. The public source reconstructs the documented B2 behavior from a later retained prototype; its compiled bytes differ from the historical B2 binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
+`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants and the three-hook C2 `probe-v2` variant. The public source reconstructs the documented B2 and C2 v2 behavior from a later retained prototype; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
 
 The tested offline environment used Python with `pyelftools 0.32` and `capstone 5.0.3`, plus LLVM clang 23.1.7. Supply your own exact P0254 executable and a checkout of the pinned upstream commit. Choose a private output directory outside this repository:
 
@@ -33,6 +33,8 @@ python3 tools/wcp-bt/verify_patch.py \
 ```
 
 The builder creates output files with owner-only permissions and refuses an output directory inside the repository. The output contains proprietary executable bytes. The source and tools perform offline preparation and verification; the [B2 report](../docs/experiments/phase-b/b2-bluetooth-prototype.md) records the historical and reconstructed results separately. The C source retains the upstream attribution and MIT notice for adapted portions; original additions follow the repository license.
+
+For the [C2 v2 experiment](../docs/experiments/phase-c/c2-v2-preserve-spp.md), choose `--mode probe-v2` and verify the resulting `probe-v2` directory. `--mode all` builds `probe`, `probe-v2`, and `restore` in separate directories. The `probe-v2` build uses the [extended P0254 profile](profiles/p0254t-wa-c2v2.json); the earlier variants continue to use the B1 profile. To prepare an offline Phase C file set with the v2 probe, supply a build output containing both `probe-v2` and `restore` and pass `--probe-mode probe-v2` to `make_install.py`.
 
 ## Phase C0–C1: inactive start gate
 

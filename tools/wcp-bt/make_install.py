@@ -46,17 +46,17 @@ def cpu_config(original: bytes) -> bytes:
     return modified
 
 
-def artifacts(build_output: Path) -> dict[str, bytes]:
+def artifacts(build_output: Path, probe_mode: str) -> dict[str, bytes]:
     expected_input = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]["sha256"]
     result = {}
-    for mode in ("probe", "restore"):
+    for mode in (probe_mode, "restore"):
         folder = build_output / mode
         record = json.loads((folder / "build.json").read_text(encoding="utf-8"))
         binary = (folder / "tsd.mibstd2.system.wirelessadapter.main").read_bytes()
         if record["mode"] != mode or record["input_sha256"] != expected_input or \
                 sha256(binary) != record["output_sha256"]:
             raise ValueError(f"{mode} build artifact does not match its verified manifest")
-        result[f"wa.{mode}"] = binary
+        result["wa.probe" if mode == probe_mode else "wa.restore"] = binary
     return result
 
 
@@ -64,6 +64,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu-conf", type=Path, required=True)
     parser.add_argument("--build-output", type=Path, required=True)
+    parser.add_argument("--probe-mode", choices=("probe", "probe-v2"), default="probe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -76,7 +77,7 @@ def main() -> int:
         files = {"cpu.conf.wcp": cpu_config(original), "run.sh": RUN.read_bytes()}
         if not files["run.sh"].startswith(b"#!/bin/sh\n") or b"\r" in files["run.sh"]:
             raise ValueError("invalid run.sh template")
-        files.update(artifacts(args.build_output))
+        files.update(artifacts(args.build_output, args.probe_mode))
         os.umask(0o077)
         output.mkdir(mode=0o700, parents=True)
         for name, data in files.items():

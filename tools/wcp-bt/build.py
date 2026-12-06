@@ -18,11 +18,13 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "tools/profiles/p0254t-wa.json"
+PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
+PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
 SOURCE = Path(__file__).with_name("wcp_bt.c")
 UPSTREAM_COMMIT = "80e9e0cb7dd387e2fb97b7f142c7b941430209ff"
-MODES = {"probe": 1, "restore": 2}
-HOOKS = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
+MODES = {"probe": 1, "probe-v2": 1, "restore": 2}
+HOOKS_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
+HOOKS_V2 = {**HOOKS_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 
 
 def sha256(data: bytes) -> str:
@@ -51,7 +53,7 @@ def upstream_modules(path: Path):
     return Image, arm_bl_decode, patch_image, link
 
 
-def binding(raw: bytes, profile: dict, Image, arm_bl_decode) -> dict:
+def binding(raw: bytes, profile: dict, selected_hooks: dict, Image, arm_bl_decode) -> dict:
     if sha256(raw) != profile["sha256"]:
         raise ValueError("input SHA-256 does not match the B1 profile")
     image = Image(raw, "ET_EXEC")
@@ -65,11 +67,11 @@ def binding(raw: bytes, profile: dict, Image, arm_bl_decode) -> dict:
         actual = arm_bl_decode(image.word(at), at)
         if actual != constants[hook["target"]]:
             raise ValueError(f"hook {at:#x} has an unexpected stock target")
-        if hook["target"] in HOOKS:
+        if hook["target"] in selected_hooks:
             hooks.append({"at": at, "kind": "bl", "expected": actual,
-                          "runtime": HOOKS[hook["target"]]})
-    if len(hooks) != len(HOOKS):
-        raise ValueError("the B1 profile does not contain both B2 hook sites")
+                          "runtime": selected_hooks[hook["target"]]})
+    if len(hooks) != len(selected_hooks):
+        raise ValueError("profile does not contain all requested hook sites")
     image.note_header()
     return {"sha256": profile["sha256"], "base": image.base,
             "constants": constants, "hooks": hooks}
@@ -95,6 +97,8 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
              "-fno-slp-vectorize", "-fno-stack-protector", "-O2", "-ffunction-sections",
              "-Wall", "-Werror", f"-DWCP_MODE={MODES[mode]}",
              "-I", str(target_dir), "-I", str(upstream / "native/runtime")]
+    if mode == "probe-v2":
+        flags.append("-DWCP_V2=1")
     subprocess.run([clang, *flags, "-c", str(SOURCE), "-o", str(obj)], check=True)
     link(obj, binding_data["base"], linked, "wa")
     extension = linked.read_bytes()
@@ -114,7 +118,7 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
         "upstream_commit": UPSTREAM_COMMIT,
     }
     (target_dir / "build.json").write_text(json.dumps(record, indent=2) + "\n")
-    print(f"{mode}: built privately, two hooks, SHA-256 {record['output_sha256']}")
+    print(f"{mode}: built privately, {len(binding_data['hooks'])} hooks, SHA-256 {record['output_sha256']}")
     return record
 
 
@@ -123,7 +127,7 @@ def main() -> int:
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--upstream", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("probe", "restore", "both"), default="both")
+    parser.add_argument("--mode", choices=("probe", "probe-v2", "restore", "both", "all"), default="both")
     parser.add_argument("--clang", default=shutil.which("clang", path="/opt/homebrew/opt/llvm/bin") or "clang")
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -134,12 +138,15 @@ def main() -> int:
     try:
         Image, arm_bl_decode, patch_image, link = upstream_modules(args.upstream.resolve())
         raw = args.binary.read_bytes()
-        profile = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]
-        binding_data = binding(raw, profile, Image, arm_bl_decode)
         os.umask(0o077)
         output.mkdir(mode=0o700, parents=True)
-        modes = MODES if args.mode == "both" else (args.mode,)
+        modes = ("probe", "restore") if args.mode == "both" else \
+                tuple(MODES) if args.mode == "all" else (args.mode,)
         for mode in modes:
+            profile_path = PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
+            profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
+            selected_hooks = HOOKS_V2 if mode == "probe-v2" else HOOKS_V1
+            binding_data = binding(raw, profile, selected_hooks, Image, arm_bl_decode)
             build(mode, raw, args.upstream.resolve(), output, args.clang,
                   binding_data, patch_image, link)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

@@ -1,6 +1,7 @@
 /* Phase B2 Bluetooth probe for P0254 wirelessadapter.main.
  *
  * Reconstructed from the retained later prototype and the B2 research record.
+ * WCP_V2 adds the C2 v2 disconnect detour and 0x6301 confirmation handler.
  * The HIF interface and parts of the registration pattern derive from
  * MIB STD2 WirelessBridge (Copyright (c) 2026 MIB STD2 WirelessBridge
  * contributors, MIT); see ../../third_party/mib-std2-wirelessbridge-LICENSE.
@@ -17,6 +18,12 @@
 #if WCP_MODE != 1 && WCP_MODE != 2
 #error "Set WCP_MODE to 1 (probe) or 2 (restore)"
 #endif
+#ifndef WCP_V2
+#define WCP_V2 0
+#endif
+#if WCP_V2 && WCP_MODE != 1
+#error "WCP_V2 requires WCP_MODE=1"
+#endif
 
 #define OPC_APP_INIT 0x0401u
 #define OPC_CONNECTED 0x0407u
@@ -25,6 +32,7 @@
 #define OPC_SPP_TX 0x6200u
 #define OPC_SPP_RX 0x6300u
 #define OPC_SPP_FLOW 0x6302u
+#define OPC_SPP_CONFIRM 0x6301u
 #define FUNCTION_SPP 1u
 #define LOG_HEX_MAX 48u
 #define SCHEMA_DATA "17, 13 data"
@@ -135,6 +143,15 @@ static void tx_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) 
         instance ? instance[0] : -1, status ? status[0] : -1);
 }
 
+#if WCP_V2
+static void spp_confirm_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
+    const uint8_t *value = pa_byte(node, count, 0);
+    (void)opcode;
+    Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: 0x6301 confirm value=%d\n",
+        value ? value[0] : -1);
+}
+#endif
+
 /* 0x0407 contains status, a six-byte address, big-endian function and instance.
  * The address is skipped and never copied into logs or global state. */
 static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t length) {
@@ -177,6 +194,10 @@ static void wcp_register(void *handler) {
     RegisterHandler(hl, OPC_SPP_RX, (void *)rx_cb);
     RegisterCmd(hl, OPC_SPP_FLOW, 2, 6, "(1 instance, 1 value)");
     RegisterHandler(hl, OPC_SPP_FLOW, (void *)flow_cb);
+#if WCP_V2
+    RegisterCmd(hl, OPC_SPP_CONFIRM, 1, 6, "(1 value)");
+    RegisterHandler(hl, OPC_SPP_CONFIRM, (void *)spp_confirm_cb);
+#endif
 #endif
     Log(hl, WAA_LOG_LEVEL, "WCP_BT: registered mode=%d\n", WCP_MODE);
 }
@@ -224,6 +245,23 @@ uint16_t *wcp_rx(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint
 #endif
     return result;
 }
+
+#if WCP_V2
+/* The vehicle's mixed CarPlay disconnect request included SPP, HFP and PIM.
+ * Keep SPP only while the probe has a connection. A pure SPP disconnect still
+ * reaches the stock function unchanged. This is the third C2 v2 hook. */
+typedef void (*disconnect_fn)(void *, uint32_t, uint32_t);
+void wcp_disconnect(void *device_manager, uint32_t function, uint32_t instance) {
+    if (g_connected && (function & FUNCTION_SPP) && function != FUNCTION_SPP) {
+        if (g_handler)
+            Log(HL_OF(g_handler), WAA_LOG_LEVEL,
+                "WCP_BT: disconnect mask=0x%x -> 0x%x (SPP remains)\n",
+                function, function & ~FUNCTION_SPP);
+        function &= ~FUNCTION_SPP;
+    }
+    ((disconnect_fn)WA_DISCONNECT_DEVICE)(device_manager, function, instance);
+}
+#endif
 
 /* Freestanding helpers emitted by some clang versions. */
 void __aeabi_memclr4(void *ptr, unsigned length) {

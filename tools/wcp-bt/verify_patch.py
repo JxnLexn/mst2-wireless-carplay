@@ -16,8 +16,10 @@ from elftools.elf.elffile import ELFFile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "tools/profiles/p0254t-wa.json"
-HOOK_NAMES = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
+PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
+PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
+HOOK_NAMES_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
+HOOK_NAMES_V2 = {**HOOK_NAMES_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 
 
 class VerificationError(ValueError):
@@ -38,11 +40,14 @@ def bl_target(word: int, address: int) -> int:
 
 
 def verify(binary: Path, artifact_dir: Path) -> None:
-    profile = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]
+    record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
+    v2 = record["mode"] == "probe-v2"
+    require(record["mode"] in ("probe", "probe-v2", "restore"), "unknown build mode")
+    profile = json.loads((PROFILE_V2 if v2 else PROFILE_V1).read_text(encoding="utf-8"))["wa"]
+    hook_names = HOOK_NAMES_V2 if v2 else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
-    record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
     require(hashlib.sha256(original).hexdigest() == profile["sha256"], "original SHA-256 mismatch")
     require(record["input_sha256"] == profile["sha256"], "build record input mismatch")
     require(hashlib.sha256(patched).hexdigest() == record["output_sha256"], "patched SHA-256 mismatch")
@@ -81,9 +86,11 @@ def verify(binary: Path, artifact_dir: Path) -> None:
         symbols = {symbol.name: symbol["st_value"] for symbol in symtab.iter_symbols()
                    if symbol.name and symbol["st_value"]}
 
-    expected_hooks = {int(hook["at"], 16): HOOK_NAMES[hook["target"]]
-                      for hook in profile["hooks"] if hook["target"] in HOOK_NAMES}
-    require(len(expected_hooks) == 2, "B1 profile lacks the two B2 hook sites")
+    expected_hooks = {int(hook["at"], 16): hook_names[hook["target"]]
+                      for hook in profile["hooks"] if hook["target"] in hook_names}
+    require(len(expected_hooks) == len(hook_names), "profile lacks required hook sites")
+    require({h["runtime"] for h in record["hooks"]} == set(expected_hooks.values()),
+            "build record hook set mismatch")
     executable = [segment for segment in old_segments if segment["p_type"] == "PT_LOAD"
                   and segment["p_flags"] & 1]
     require(len(executable) == 1, "expected one original executable segment")
@@ -144,7 +151,7 @@ def verify(binary: Path, artifact_dir: Path) -> None:
             "wrong HIF parameter type schema")
     print("Original SHA-256: match")
     print("Program headers: one GNU note reused; QNX note preserved")
-    print(f"Original-byte changes: {len(differences)}, limited to header and two hooks")
+    print(f"Original-byte changes: {len(differences)}, limited to header and {len(hook_names)} hooks")
     print("Extension calls: inside extension or B1 profile")
     print("HIF schema: P0254 type codes")
     print("Overall: pass")
