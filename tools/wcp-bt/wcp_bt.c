@@ -1,0 +1,247 @@
+/* Phase B2 Bluetooth probe for P0254 wirelessadapter.main.
+ *
+ * Reconstructed from the retained later prototype and the B2 research record.
+ * The HIF interface and parts of the registration pattern derive from
+ * MIB STD2 WirelessBridge (Copyright (c) 2026 MIB STD2 WirelessBridge
+ * contributors, MIT); see ../../third_party/mib-std2-wirelessbridge-LICENSE.
+ * Original P0254 mappings and B2 changes are covered by the repository license.
+ *
+ * This source contains no vehicle address or Wi-Fi credentials. RX hex logs
+ * can contain private payload bytes and must stay in private storage.
+ */
+#define WAA_ROLE_WA
+#include <stddef.h>
+#include <stdint.h>
+#include "hif.h"
+
+#if WCP_MODE != 1 && WCP_MODE != 2
+#error "Set WCP_MODE to 1 (probe) or 2 (restore)"
+#endif
+
+#define OPC_APP_INIT 0x0401u
+#define OPC_CONNECTED 0x0407u
+#define OPC_DISCONNECTED 0x0409u
+#define OPC_UUID_SET 0x6205u
+#define OPC_SPP_TX 0x6200u
+#define OPC_SPP_RX 0x6300u
+#define OPC_SPP_FLOW 0x6302u
+#define FUNCTION_SPP 1u
+#define LOG_HEX_MAX 48u
+#define SCHEMA_DATA "17, 13 data"
+
+enum { UUID_16 = 1, UUID_128 = 3 };
+
+static const uint8_t SPP_UUID[2] = {0x11, 0x01};
+#if WCP_MODE == 1
+static const uint8_t IAP2_UUID[16] = {0x00, 0x00, 0x00, 0x00, 0xde, 0xca, 0xfa, 0xde,
+                                    0xde, 0xca, 0xde, 0xaf, 0xde, 0xca, 0xca, 0xff};
+static const uint8_t IAP2_DETECT[6] = {0xff, 0x55, 0x02, 0x00, 0xee, 0x10};
+#endif
+
+static void *g_handler;
+static uint32_t g_uuid_sent;
+static uint32_t g_in_rx;
+#if WCP_MODE == 1
+static uint32_t g_connected;
+static uint32_t g_instance;
+static uint32_t g_rx_packets;
+static uint32_t g_rx_bytes;
+#endif
+
+static uint32_t opcode_of(void *hl, const uint8_t *buf, uint32_t len, uint32_t *offset) {
+    uint32_t prefix = (*(const volatile uint8_t *)((const char *)hl + WA_ASIP_PREFIX)) ? 3u : 0u;
+    if (!buf || len < prefix + 4u)
+        return 0;
+    *offset = prefix;
+    return (uint32_t)buf[prefix] | ((uint32_t)buf[prefix + 1] << 8);
+}
+
+#if WCP_MODE == 1
+static void hex(char *out, const uint8_t *bytes, uint32_t length) {
+    static const char digits[] = "0123456789abcdef";
+    for (uint32_t i = 0; i < length; i++) {
+        out[2 * i] = digits[bytes[i] >> 4];
+        out[2 * i + 1] = digits[bytes[i] & 15];
+    }
+    out[2 * length] = 0;
+}
+#endif
+
+/* The module's UUID request contains instance, u16 length and raw UUID block. */
+static void send_uuid_set(void *hl, uint32_t service_type, const uint8_t *uuid, uint32_t length) {
+    uint8_t block[20];
+    uint8_t instance = 0;
+    uint32_t used = 0;
+    block[used++] = UUID_16;
+    block[used++] = SPP_UUID[0];
+    block[used++] = SPP_UUID[1];
+    block[used++] = (uint8_t)service_type;
+    for (uint32_t i = 0; i < length; i++)
+        block[used++] = uuid[i];
+    uint16_t blob_length = (uint16_t)used;
+    struct hif_param params[3] = {
+        {&instance, 1, 0}, {&blob_length, 2, 0}, {block, (uint16_t)used, 0}
+    };
+    BuildAndQueueMessage(hl, OPC_UUID_SET, 3u, params, 0);
+    Log(hl, WAA_LOG_LEVEL, "WCP_BT: UUID set request type=%u bytes=%u\n", service_type, used);
+}
+
+static void uuid_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
+    const uint8_t *instance = pa_byte(node, count, 0);
+    const uint8_t *status = pa_byte(node, count, 1);
+    (void)opcode;
+    Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: UUID set response instance=%d status=%d\n",
+        instance ? instance[0] : -1, status ? status[0] : -1);
+}
+
+#if WCP_MODE == 1
+static void spp_send(void *hl, const uint8_t *data, uint16_t length) {
+    uint8_t instance = (uint8_t)g_instance;
+    uint16_t encoded_length = length;
+    struct hif_param params[3] = {
+        {&instance, 1, 0}, {&encoded_length, 2, 0}, {data, length, 0}
+    };
+    BuildAndQueueMessage(hl, OPC_SPP_TX, 3u, params, 0);
+    Log(hl, WAA_LOG_LEVEL, "WCP_BT: iAP2 detection sent, bytes=%u\n", length);
+}
+
+static void rx_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
+    char text[2 * LOG_HEX_MAX + 1];
+    const uint8_t *data;
+    uint32_t length;
+    (void)opcode;
+    if (count < 3 || !node || !(data = PA_PTR(node, 2)) || !(length = PA_SIZE(node, 2)))
+        return;
+    g_rx_packets++;
+    g_rx_bytes += length;
+    hex(text, data, length < LOG_HEX_MAX ? length : LOG_HEX_MAX);
+    Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: RX packets=%u length=%u total=%u data=%s%s\n",
+        g_rx_packets, length, g_rx_bytes, text, length > LOG_HEX_MAX ? "..." : "");
+}
+
+static void flow_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
+    const uint8_t *instance = pa_byte(node, count, 0);
+    const uint8_t *value = pa_byte(node, count, 1);
+    (void)opcode;
+    Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: flow instance=%d value=%d\n",
+        instance ? instance[0] : -1, value ? value[0] : -1);
+}
+
+static void tx_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
+    const uint8_t *instance = pa_byte(node, count, 0);
+    const uint8_t *status = pa_byte(node, count, 1);
+    (void)opcode;
+    Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: TX confirm instance=%d status=%d\n",
+        instance ? instance[0] : -1, status ? status[0] : -1);
+}
+
+/* 0x0407 contains status, a six-byte address, big-endian function and instance.
+ * The address is skipped and never copied into logs or global state. */
+static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t length) {
+    if (opcode == OPC_CONNECTED && length == 12) {
+        uint32_t function = ((uint32_t)data[7] << 24) | ((uint32_t)data[8] << 16) |
+                            ((uint32_t)data[9] << 8) | data[10];
+        uint32_t instance = data[11];
+        if (function == FUNCTION_SPP && (data[0] == 0 || data[0] == 0x80) &&
+            instance <= 1 && !g_connected) {
+            g_connected = 1;
+            g_instance = instance;
+            g_rx_packets = g_rx_bytes = 0;
+            spp_send(hl, IAP2_DETECT, sizeof(IAP2_DETECT));
+        }
+    } else if (opcode == OPC_DISCONNECTED && length == 13) {
+        uint32_t function = ((uint32_t)data[8] << 24) | ((uint32_t)data[9] << 16) |
+                            ((uint32_t)data[10] << 8) | data[11];
+        if (function == FUNCTION_SPP && data[12] == g_instance)
+            g_connected = 0;
+    }
+}
+#endif
+
+static void wcp_register(void *handler) {
+    void *hl = HL_OF(handler);
+    g_handler = handler;
+    g_uuid_sent = 0;
+    RegisterCmd(hl, OPC_UUID_SET, 1, 6, "(1 instance, 1 status)");
+    RegisterHandler(hl, OPC_UUID_SET, (void *)uuid_cb);
+    RegisterCmd(hl, OPC_UUID_SET, 0, 6, "(1 instance, " SCHEMA_DATA ")");
+    UpdateCmd(hl, OPC_UUID_SET, 0, "WCP_SPP_UUID_SET_REQ", "instance=%d, len=%d, data=0x%s", 1000);
+    UpdateCmd(hl, OPC_UUID_SET, 1, "WCP_SPP_UUID_SET_CFM", "instance=%d, status=%d", 0);
+#if WCP_MODE == 1
+    g_connected = 0;
+    RegisterCmd(hl, OPC_SPP_TX, 3, 6, "(1 instance, " SCHEMA_DATA ")");
+    UpdateCmd(hl, OPC_SPP_TX, 3, "WCP_SPP_TX", "instance=%d, len=%d", 0);
+    RegisterCmd(hl, OPC_SPP_TX, 1, 6, "(1 instance, 1 status)");
+    RegisterHandler(hl, OPC_SPP_TX, (void *)tx_cb);
+    RegisterCmd(hl, OPC_SPP_RX, 2, 6, "(1 marker, " SCHEMA_DATA ")");
+    RegisterHandler(hl, OPC_SPP_RX, (void *)rx_cb);
+    RegisterCmd(hl, OPC_SPP_FLOW, 2, 6, "(1 instance, 1 value)");
+    RegisterHandler(hl, OPC_SPP_FLOW, (void *)flow_cb);
+#endif
+    Log(hl, WAA_LOG_LEVEL, "WCP_BT: registered mode=%d\n", WCP_MODE);
+}
+
+void wcp_register_entry(void *handler) { wcp_register(handler); }
+
+/* Constructor detour: preserve arguments, call stock registration, then ours. */
+__attribute__((naked)) void waa_wa_entry(void) {
+    __asm__ volatile("push {r0-r3,r12,lr}\n"
+                     "ldr r12,=" WAA_STRING(WA_REGISTER_CALLBACKS) "\n"
+                     "blx r12\n"
+                     "ldr r0,[sp]\n"
+                     "bl wcp_register_entry\n"
+                     "pop {r0-r3,r12,lr}\n"
+                     "bx lr\n");
+}
+
+typedef uint16_t *(*parse_fn)(uint16_t *, void *, const uint8_t *, uint32_t, uint32_t);
+uint16_t *wcp_rx(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag) {
+    uint32_t offset = 0, opcode = 0, payload = 0;
+    int top = !flag && !g_in_rx && g_handler && HL_OF(g_handler) == hl;
+    if (top) {
+        opcode = opcode_of(hl, buf, len, &offset);
+        if (opcode)
+            payload = (uint32_t)buf[offset + 2] | ((uint32_t)buf[offset + 3] << 8);
+        if (len != offset + 4u + payload)
+            opcode = 0;
+    }
+    g_in_rx++;
+    uint16_t *result = ((parse_fn)WA_PARSE)(out, hl, buf, len, flag);
+    g_in_rx--;
+    if (!top || !opcode)
+        return result;
+    if (opcode == OPC_APP_INIT && !g_uuid_sent) {
+        g_uuid_sent = 1;
+#if WCP_MODE == 1
+        send_uuid_set(hl, UUID_128, IAP2_UUID, sizeof(IAP2_UUID));
+#else
+        send_uuid_set(hl, UUID_16, SPP_UUID, sizeof(SPP_UUID));
+#endif
+    }
+#if WCP_MODE == 1
+    else if (opcode == OPC_CONNECTED || opcode == OPC_DISCONNECTED)
+        lifecycle(hl, opcode, buf + offset + 4u, payload);
+#endif
+    return result;
+}
+
+/* Freestanding helpers emitted by some clang versions. */
+void __aeabi_memclr4(void *ptr, unsigned length) {
+    volatile unsigned char *dest = ptr;
+    while (length--)
+        *dest++ = 0;
+}
+void __aeabi_memclr(void *ptr, unsigned length) { __aeabi_memclr4(ptr, length); }
+void __aeabi_memclr8(void *ptr, unsigned length) { __aeabi_memclr4(ptr, length); }
+void __aeabi_memcpy(void *ptr, const void *source, unsigned length) {
+    volatile unsigned char *dest = ptr;
+    const volatile unsigned char *src = source;
+    while (length--)
+        *dest++ = *src++;
+}
+void __aeabi_memcpy4(void *ptr, const void *source, unsigned length) {
+    __aeabi_memcpy(ptr, source, length);
+}
+void __aeabi_memcpy8(void *ptr, const void *source, unsigned length) {
+    __aeabi_memcpy(ptr, source, length);
+}

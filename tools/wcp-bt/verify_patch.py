@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Read-only structural check of an offline B2 build and its original input."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import struct
+import sys
+from pathlib import Path
+
+import capstone
+from elftools.elf.elffile import ELFFile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+PROFILE = ROOT / "tools/profiles/p0254t-wa.json"
+HOOK_NAMES = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
+
+
+class VerificationError(ValueError):
+    pass
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise VerificationError(message)
+
+
+def bl_target(word: int, address: int) -> int:
+    require(word & 0xFF000000 == 0xEB000000, f"hook {address:#x} is not an ARM BL")
+    offset = word & 0xFFFFFF
+    if offset & 0x800000:
+        offset -= 0x1000000
+    return (address + 8 + offset * 4) & 0xFFFFFFFF
+
+
+def verify(binary: Path, artifact_dir: Path) -> None:
+    profile = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]
+    original = binary.read_bytes()
+    patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
+    patched = patched_path.read_bytes()
+    record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
+    require(hashlib.sha256(original).hexdigest() == profile["sha256"], "original SHA-256 mismatch")
+    require(record["input_sha256"] == profile["sha256"], "build record input mismatch")
+    require(hashlib.sha256(patched).hexdigest() == record["output_sha256"], "patched SHA-256 mismatch")
+
+    with binary.open("rb") as original_file, patched_path.open("rb") as patched_file:
+        old_elf, new_elf = ELFFile(original_file), ELFFile(patched_file)
+        old_segments, new_segments = list(old_elf.iter_segments()), list(new_elf.iter_segments())
+        require(len(old_segments) == len(new_segments), "program-header count changed")
+        changed = [i for i, (old, new) in enumerate(zip(old_segments, new_segments, strict=True))
+                   if old.header != new.header]
+        require(len(changed) == 1, "expected one reused program header")
+        index = changed[0]
+        old, new = old_segments[index], new_segments[index]
+        require(old["p_type"] == "PT_NOTE" and new["p_type"] == "PT_LOAD",
+                "expected a note-to-load header replacement")
+        old_notes = [note["n_name"] for note in old.iter_notes()]
+        require(old_notes == ["GNU"], "reused header was not the GNU note")
+        new_notes = [note["n_name"] for segment in new_segments if segment["p_type"] == "PT_NOTE"
+                     for note in segment.iter_notes()]
+        require("QNX" in new_notes, "QNX note was lost")
+        top = max(segment["p_vaddr"] + segment["p_memsz"] for segment in old_segments
+                  if segment["p_type"] == "PT_LOAD")
+        require(new["p_vaddr"] >= top and new["p_vaddr"] % 4096 == 0,
+                "extension overlaps the original image")
+        require(new["p_flags"] == 7 and new["p_filesz"] == new["p_memsz"],
+                "extension must be RWX with no BSS")
+        require(new["p_offset"] >= len(original), "extension overlaps the original file")
+        extension = patched[new["p_offset"] : new["p_offset"] + new["p_filesz"]]
+        require(len(extension) == new["p_filesz"], "truncated extension")
+        base = new["p_vaddr"]
+
+    with (artifact_dir / "wcp_bt.elf").open("rb") as linked_file:
+        linked_elf = ELFFile(linked_file)
+        symtab = linked_elf.get_section_by_name(".symtab")
+        require(symtab is not None, "linked extension lacks symbols")
+        symbols = {symbol.name: symbol["st_value"] for symbol in symtab.iter_symbols()
+                   if symbol.name and symbol["st_value"]}
+
+    expected_hooks = {int(hook["at"], 16): HOOK_NAMES[hook["target"]]
+                      for hook in profile["hooks"] if hook["target"] in HOOK_NAMES}
+    require(len(expected_hooks) == 2, "B1 profile lacks the two B2 hook sites")
+    executable = [segment for segment in old_segments if segment["p_type"] == "PT_LOAD"
+                  and segment["p_flags"] & 1]
+    require(len(executable) == 1, "expected one original executable segment")
+    code = executable[0]
+    hook_offsets = {address - code["p_vaddr"] + code["p_offset"]: address
+                    for address in expected_hooks}
+    header_offset = old_elf["e_phoff"] + index * old_elf["e_phentsize"]
+    allowed = set(range(header_offset, header_offset + old_elf["e_phentsize"]))
+    for offset in hook_offsets:
+        allowed.update(range(offset, offset + 4))
+    differences = {i for i in range(len(original)) if original[i] != patched[i]}
+    require(differences <= allowed, "unrelated original bytes changed")
+    for offset, address in hook_offsets.items():
+        word = struct.unpack_from("<I", patched, offset)[0]
+        require(bl_target(word, address) == symbols[expected_hooks[address]],
+                f"hook {address:#x} targets the wrong extension function")
+
+    functions = {int(value, 16): name for name, value in profile["functions"].items()}
+    md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_ARM)
+    md.detail = True
+    instructions = list(md.disasm(extension, base))
+    outside = []
+    for instruction in instructions:
+        if instruction.mnemonic in ("bl", "b", "blx") and instruction.operands and \
+                instruction.operands[0].type == capstone.arm.ARM_OP_IMM:
+            target = instruction.operands[0].imm
+            if not (base <= target < base + len(extension) or target in functions):
+                outside.append((instruction.address, target))
+    require(not outside, f"direct branch outside extension/profile at {outside[0] if outside else ''}")
+
+    # Clang may materialize absolute addresses with movw/movt pairs, sometimes
+    # followed by an add/sub for a neighbouring stock function.
+    words = {struct.unpack_from("<I", extension, offset)[0]
+             for offset in range(0, len(extension) - 3, 4)}
+    low: dict[int, int] = {}
+    values: dict[int, int] = {}
+    for instruction in instructions:
+        operands = instruction.operands
+        if instruction.mnemonic in ("movw", "movt") and len(operands) == 2:
+            register, immediate = operands[0].reg, operands[1].imm & 0xFFFF
+            if instruction.mnemonic == "movw":
+                low[register] = immediate
+            elif register in low:
+                values[register] = (immediate << 16) | low.pop(register)
+                words.add(values[register])
+        elif instruction.mnemonic in ("add", "sub") and len(operands) == 3 and \
+                operands[1].type == capstone.arm.ARM_OP_REG and operands[1].reg in values and \
+                operands[2].type == capstone.arm.ARM_OP_IMM:
+            delta = operands[2].imm if instruction.mnemonic == "add" else -operands[2].imm
+            values[operands[0].reg] = (values[operands[1].reg] + delta) & 0xFFFFFFFF
+            words.add(values[operands[0].reg])
+    lowest = min(segment["p_vaddr"] for segment in old_segments
+                 if segment["p_type"] == "PT_LOAD")
+    stock_refs = {word for word in words if lowest <= word < base}
+    require(stock_refs <= set(functions),
+            f"absolute references outside profile: {sorted(stock_refs - set(functions))[:3]}")
+    require(b"17, 13 data" in extension and b"18, 14" not in extension,
+            "wrong HIF parameter type schema")
+    print("Original SHA-256: match")
+    print("Program headers: one GNU note reused; QNX note preserved")
+    print(f"Original-byte changes: {len(differences)}, limited to header and two hooks")
+    print("Extension calls: inside extension or B1 profile")
+    print("HIF schema: P0254 type codes")
+    print("Overall: pass")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--artifact-dir", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        verify(args.binary, args.artifact_dir)
+    except (OSError, KeyError, ValueError, IndexError, struct.error) as error:
+        print(f"Verification failed: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

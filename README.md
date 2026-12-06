@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phase A1, and the offline Phase B1 profile.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phase A1, and the offline Phase B1–B2 Bluetooth preparation.
 
 ## Safety
 
@@ -30,13 +30,14 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [P0480 iAP2 evaluation, Phase 2b](docs/experiments/p0480-iap2/phase-2b.md) — Bluetooth transport announcement and iOS connection updates, 19 November 2026.
 - [Phase A1: Wi-Fi pairing gate](docs/experiments/phase-a/a1-wifi-pairing-gate.md) — invitation accepted, with no receiver callback in the test window, 19 November 2026.
 - [Phase B1: P0254 wireless adapter profile](docs/experiments/phase-b/b1-wireless-adapter-profile.md) — static function, layout, and hook mapping, 19 November 2026.
+- [Phase B2: offline Bluetooth probe](docs/experiments/phase-b/b2-bluetooth-prototype.md) — two-hook probe and restore variants, 19 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
 ## Prior work and acknowledgements
 
 - [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) by Olli and contributors was used as a research and diagnostic tool. Its code and MIT license remain with the upstream project.
-- [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) by its contributors provided a read-only collector and technical starting points for private prototypes. The published B1 profile adapts its P0480 profile structure and hook mappings; the [upstream MIT notice](third_party/mib-std2-wirelessbridge-LICENSE) accompanies it. Some private prototype code is also derived from that project. Future publications of derived code will preserve the upstream copyright notices and MIT license rights.
+- [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) by its contributors provided a read-only collector and technical starting points for private prototypes. The published B1 profile and B2 Bluetooth source adapt parts of that project; the [upstream MIT notice](third_party/mib-std2-wirelessbridge-LICENSE) accompanies them. Other private prototype code is also derived from that project. Future publications of derived code will preserve the upstream copyright notices and MIT license rights.
 - [Monocypher](https://monocypher.org/) was used in a private cryptographic prototype under its own BSD-2-Clause/CC0 terms.
 
 Research, prototype code, and documentation were developed with assistance from **Claude Opus 5.5** and **GPT-6 Sol**. Experimental results are identified separately from hypotheses and untested implementations.
