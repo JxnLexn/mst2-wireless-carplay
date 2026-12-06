@@ -30,7 +30,8 @@ The completed vehicle experiments used these private, device-specific runners:
 | Phase 0 | `mib_phase0.py` | Read-only inventory and capture of the original USB session |
 | Phase 1 | `mib_phase1.py` | Driver backup, installation, verification, three USB checks, and rollback |
 | Phase 2 | `mib_phase2.py` | Wi-Fi configuration, verification, USB session capture, hotspot observation, and rollback |
+| Phase 2b | `mib_phase2b.py` | Bluetooth transport configuration, verification, USB session capture, and rollback to Phase 2 |
 
-The runners used a separate MIT-licensed transport module from [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) and assumptions specific to the test vehicle. The Phase 1 and 2 runners also depended on an OEM driver supplied privately for this unit. A public release of those runners requires credential handling, removal of device-specific values, and an independently reviewable rollback procedure.
+The runners used a separate MIT-licensed transport module from [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) and assumptions specific to the test vehicle. The Phase 1, 2, and 2b runners also depended on an OEM driver supplied privately for this unit. A public release of those runners requires credential handling, removal of device-specific values, and an independently reviewable rollback procedure.
 
-The event summaries support comparison of the original USB identification, the newer driver's USB identification, and the Wi-Fi configuration exchange.
+The event summaries support comparison of the original USB identification, the newer driver's USB identification, the Wi-Fi configuration exchange, and the Bluetooth transport updates of Phase 2b.

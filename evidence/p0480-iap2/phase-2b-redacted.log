@@ -1,0 +1,24 @@
+# Phase 2b — selected decoded iAP2 events
+# Capture: 19 November 2026, P0480 driver with Wi-Fi and Bluetooth transport settings.
+# Selection: event and transport-field labels in source order.
+# Redaction: Bluetooth address, Wi-Fi credentials, and device-specific payloads replaced or excluded.
+
+Bluetooth connection enabled
+WiFi connection enabled
+    (n= 370)[1D01] IdentificationInformation:
+        (n=  47)[   16] USBHostTransportComponent:
+        (n=  34)[   17] BluetoothTransportComponent:
+        BluetoothTransportMediaAccessControlAddress: [REDACTED]
+        (n=  23)[   24] WiFiTransportComponent:
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA05] AuthenticationSucceeded
+    (n=  21)[4E01] BluetoothComponentInformation:
+    (n=   6)[5702] RequestAccessoryWiFiConfigurationInformation
+    (n=  12)[4E03] StartBluetoothConnectionUpdates:
+    (n=  55)[5703] AccessoryWiFiConfigurationInformation:
+        WiFi SSID: [REDACTED]
+        Passphrase: [REDACTED]
+    (n=  11)[4E0D] DeviceWirelessCarPlayStatus:
+        (n=   5)[    0] DeviceWirelessCarPlayStatus: 01
+
+# 4E04 BluetoothConnectionUpdate: 10 events in the full private log

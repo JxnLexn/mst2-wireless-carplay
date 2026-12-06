@@ -9,6 +9,32 @@ from iap2_log_summary import summarize  # noqa: E402
 
 
 class SummaryTests(unittest.TestCase):
+    def test_selects_phase_2b_bluetooth_events_without_address(self):
+        log = """Bluetooth connection enabled
+    (n= 370)[1D01] IdentificationInformation:
+        (n=  34)[   17] BluetoothTransportComponent:
+            (n=  17)[    1] BluetoothTransportMediaAccessControlAddress: aa:bb:cc:dd:ee:ff
+    (n=  21)[4E01] BluetoothComponentInformation:
+    (n=  12)[4E03] StartBluetoothConnectionUpdates:
+    (n=  11)[4E04] BluetoothConnectionUpdate:
+    (n=  11)[4E04] BluetoothConnectionUpdate:
+"""
+        result = summarize(log)
+        self.assertEqual(
+            result,
+            [
+                "Bluetooth connection enabled",
+                "1D01 IdentificationInformation",
+                "BluetoothTransportComponent",
+                "BluetoothTransportMediaAccessControlAddress: [REDACTED]",
+                "4E01 BluetoothComponentInformation",
+                "4E03 StartBluetoothConnectionUpdates",
+                "4E04 BluetoothConnectionUpdate",
+                "4E04 BluetoothConnectionUpdate",
+            ],
+        )
+        self.assertNotIn("aa:bb:cc:dd:ee:ff", "\n".join(result))
+
     def test_selects_phase_2_events_in_order(self):
         log = """WiFi connection enabled
     (n= 328)[1D01] IdentificationInformation:

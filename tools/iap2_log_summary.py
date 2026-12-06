@@ -17,6 +17,9 @@ EVENTS = {
     "AA02": "RequestAuthenticationChallenge",
     "AA03": "AuthenticationResponse",
     "AA05": "AuthenticationSucceeded",
+    "4E01": "BluetoothComponentInformation",
+    "4E03": "StartBluetoothConnectionUpdates",
+    "4E04": "BluetoothConnectionUpdate",
     "4E0B": "DeviceTimeUpdate",
     "4E0C": "DeviceUUIDNotification",
     "4E0D": "DeviceWirelessCarPlayStatus",
@@ -26,9 +29,10 @@ EVENTS = {
 
 EVENT_RE = re.compile(r"\[([0-9A-Fa-f]{4})\]\s*([A-Za-z][A-Za-z0-9]*)")
 FIELD_RE = re.compile(
-    r"\]\s*(USBHostTransportComponent|WiFiTransportComponent|"
+    r"\]\s*(USBHostTransportComponent|BluetoothTransportComponent|WiFiTransportComponent|"
     r"TransportSupportsCarPlay)\s*:?\s*$"
 )
+BT_MAC_RE = re.compile(r"\]\s*BluetoothTransportMediaAccessControlAddress\s*:")
 SSID_RE = re.compile(r"\]\s*WiFi SSID\s*:")
 PASSPHRASE_RE = re.compile(r"\]\s*Passphrase\s*:")
 STATUS_RE = re.compile(r"\]\s*DeviceWirelessCarPlayStatus:\s*([0-9A-Fa-f]{2})\s*$")
@@ -38,8 +42,8 @@ def summarize(decoded_log: str) -> list[str]:
     """Return only fixed labels, redaction markers, and a bounded status code."""
     result: list[str] = []
     for line in decoded_log.splitlines():
-        if line.strip() == "WiFi connection enabled":
-            result.append("WiFi connection enabled")
+        if line.strip() in {"WiFi connection enabled", "Bluetooth connection enabled"}:
+            result.append(line.strip())
             continue
 
         event = EVENT_RE.search(line)
@@ -55,6 +59,9 @@ def summarize(decoded_log: str) -> list[str]:
             result.append(field.group(1))
             continue
 
+        if BT_MAC_RE.search(line):
+            result.append("BluetoothTransportMediaAccessControlAddress: [REDACTED]")
+            continue
         if SSID_RE.search(line):
             result.append("WiFi SSID: [REDACTED]")
             continue
