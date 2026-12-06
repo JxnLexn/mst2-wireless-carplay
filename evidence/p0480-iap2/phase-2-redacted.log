@@ -1,0 +1,32 @@
+# Phase 2 — selected decoded iAP2 events from two USB sessions
+# Capture: 19 November 2026, P0480 driver with a Wi-Fi configuration.
+# Selection: decoded event labels and capability fields in source order.
+# Redaction: Wi-Fi credentials and device-specific payloads replaced or excluded.
+
+# Initial USB session; iPhone Bluetooth off
+WiFi connection enabled
+    (n= 328)[1D01] IdentificationInformation:
+        (n=  23)[   24] WiFiTransportComponent:
+            (n=   4)[    4] TransportSupportsCarPlay
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA05] AuthenticationSucceeded
+    (n=   6)[5702] RequestAccessoryWiFiConfigurationInformation
+    (n=  55)[5703] AccessoryWiFiConfigurationInformation:
+        WiFi SSID: [REDACTED]
+        Passphrase: [REDACTED]
+    (n=  11)[4E0D] DeviceWirelessCarPlayStatus:
+        (n=   5)[    0] DeviceWirelessCarPlayStatus: 01
+
+# Repeat USB session; iPhone Bluetooth on
+WiFi connection enabled
+    (n= 328)[1D01] IdentificationInformation:
+        (n=  23)[   24] WiFiTransportComponent:
+            (n=   4)[    4] TransportSupportsCarPlay
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA05] AuthenticationSucceeded
+    (n=   6)[5702] RequestAccessoryWiFiConfigurationInformation
+    (n=  55)[5703] AccessoryWiFiConfigurationInformation:
+        WiFi SSID: [REDACTED]
+        Passphrase: [REDACTED]
+    (n=  11)[4E0D] DeviceWirelessCarPlayStatus:
+        (n=   5)[    0] DeviceWirelessCarPlayStatus: 01

@@ -26,6 +26,10 @@ The test read the installed driver and configuration, compared their size and SH
 
 The [selected, redacted iAP2 excerpt](../../../evidence/p0480-iap2/phase-0-redacted.log) preserves the event order and transport labels. The complete capture, original firmware files, and device-specific values remain in private research storage.
 
+## Tools
+
+The historical read-only run used a private runner named `mib_phase0.py`. The public [capture and analysis tools](../../../tools/README.md) support the decoded-log portion of this experiment on a compatible unit. They were created after the original vehicle run.
+
 ## Outcome
 
 All Phase 0 checks passed. The verified P0254 USB session became the reference for the subsequent P0480 driver test in Phase 1.

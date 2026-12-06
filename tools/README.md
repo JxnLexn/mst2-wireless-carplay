@@ -1,0 +1,36 @@
+# iAP2 log analysis
+
+## Public read-only capture tool
+
+`mib_iap2_capture.py` retrieves `/dev/shmem/iap2_carplay.log` through FTP from a head unit you control. It prompts for the FTP password, creates a new local file with owner-only permissions, and leaves the head unit unchanged. The output file can contain device identifiers, Wi-Fi credentials, and authentication payloads; the tool requires a destination outside this repository.
+
+```sh
+python3 tools/mib_iap2_capture.py --host 192.0.2.1 --output ~/private-iap2.log
+python3 tools/iap2_log_summary.py ~/private-iap2.log
+```
+
+Replace the example IP with your unit's address. The decoded log path was observed on the P0254 test unit with `mm-ipod` logging enabled. FTP carries credentials and data in cleartext, so use a trusted isolated connection. The capture tool was created after the historical vehicle experiments and was tested offline with a simulated FTP client.
+
+## Public log summarizer
+
+`iap2_log_summary.py` reads decoded iAP2 logs already copied to the local computer. It prints an allowlisted sequence of protocol events, transport fields, and Wi-Fi status codes. SSID and passphrase fields appear as `[REDACTED]`; certificate, challenge, response, and device UUID payloads stay in the local input file.
+
+```sh
+python3 tools/iap2_log_summary.py path/to/first-iap2.log path/to/second-iap2.log
+```
+
+The tool uses the Python standard library. It labels inputs as Session 1, Session 2, and so on, keeping local filenames out of its output. Review every excerpt before publishing it. The [Phase 2 report](../docs/experiments/p0480-iap2/phase-2.md) shows how the event sequence was interpreted.
+
+## Historical test tools
+
+The completed vehicle experiments used these private, device-specific runners:
+
+| Experiment | Historical runner | Role |
+| --- | --- | --- |
+| Phase 0 | `mib_phase0.py` | Read-only inventory and capture of the original USB session |
+| Phase 1 | `mib_phase1.py` | Driver backup, installation, verification, three USB checks, and rollback |
+| Phase 2 | `mib_phase2.py` | Wi-Fi configuration, verification, USB session capture, hotspot observation, and rollback |
+
+The runners used a separate MIT-licensed transport module from [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) and assumptions specific to the test vehicle. The Phase 1 and 2 runners also depended on an OEM driver supplied privately for this unit. A public release of those runners requires credential handling, removal of device-specific values, and an independently reviewable rollback procedure.
+
+The event summaries support comparison of the original USB identification, the newer driver's USB identification, and the Wi-Fi configuration exchange.

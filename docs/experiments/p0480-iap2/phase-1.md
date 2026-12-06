@@ -35,6 +35,10 @@ Phone calls, navigation, a cold boot with this driver, and longer-term behavior 
 
 The [selected, redacted iAP2 excerpt](../../../evidence/p0480-iap2/phase-1-redacted.log) preserves the relevant event order from all three USB sessions. The full captures, OEM driver files, configuration, and device-specific values remain in private research storage.
 
+## Tools
+
+The historical run used a private `mib_phase1.py` runner for backup, installation, checks, and rollback. The public [capture and analysis tools](../../../tools/README.md) support comparison of decoded logs captured from a compatible unit. They were created after the vehicle run.
+
 ## Outcome and handoff
 
 The newer driver passed this bounded wired-CarPlay compatibility check. At the end of Phase 1, the P0480 driver remained installed with the original `iap2.cfg`. Phase 2 then tested a Wi-Fi configuration using the same driver.
