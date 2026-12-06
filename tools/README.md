@@ -34,6 +34,22 @@ python3 tools/wcp-bt/verify_patch.py \
 
 The builder creates output files with owner-only permissions and refuses an output directory inside the repository. The output contains proprietary executable bytes. The source and tools perform offline preparation and verification; the [B2 report](../docs/experiments/phase-b/b2-bluetooth-prototype.md) records the historical and reconstructed results separately. The C source retains the upstream attribution and MIT notice for adapted portions; original additions follow the repository license.
 
+## Phase C0–C1: inactive start gate
+
+`wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
+
+`wcp-bt/make_install.py` prepares a private `cpu.conf.wcp`, the gate, and the B2 probe/restore copies from a user-supplied original `cpu.conf` and locally built B2 artifacts. It checks the original configuration hash, changes one service command line, checks both B2 manifests, and writes owner-only files outside this repository. It does not connect to a head unit.
+
+```sh
+sh tools/wcp-bt/test_run_sh.sh
+python3 tools/wcp-bt/make_install.py \
+  --cpu-conf /path/to/your/original/cpu.conf \
+  --build-output /path/to/private-b2-output \
+  --output /path/to/private-phase-c-output
+```
+
+The host test runs the gate against dummy executables in a temporary directory. The private output includes proprietary patched binaries and stays outside the repository. The historical vehicle runner is not included here: it contains device-specific access assumptions and later-phase operations. The [C0–C1 report](../docs/experiments/phase-c/c0-c1-start-gate.md) separates the past vehicle observations from these offline reproduction tools.
+
 ## iAP2 log analysis
 
 ## Public read-only capture tool
