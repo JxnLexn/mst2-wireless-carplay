@@ -1,0 +1,31 @@
+# Phase 1 — selected decoded iAP2 events from three USB sessions
+# Capture: 19 November 2026, P0480 driver with the existing USB configuration.
+# Selection: event and transport capability labels in source order for each session.
+# Payload fields, device identifiers, certificate data and challenge data are excluded.
+
+# USB session 1
+    (n= 295)[1D01] IdentificationInformation:
+        (n=  47)[   16] USBHostTransportComponent:
+            (n=   4)[    4] TransportSupportsCarPlay
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA05] AuthenticationSucceeded
+    (n=  47)[4E0C] DeviceUUIDNotification:
+    (n=  29)[4E0B] DeviceTimeUpdate:
+
+# USB session 2
+    (n= 295)[1D01] IdentificationInformation:
+        (n=  47)[   16] USBHostTransportComponent:
+            (n=   4)[    4] TransportSupportsCarPlay
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA05] AuthenticationSucceeded
+    (n=  47)[4E0C] DeviceUUIDNotification:
+    (n=  29)[4E0B] DeviceTimeUpdate:
+
+# USB session 3
+    (n= 295)[1D01] IdentificationInformation:
+        (n=  47)[   16] USBHostTransportComponent:
+            (n=   4)[    4] TransportSupportsCarPlay
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA05] AuthenticationSucceeded
+    (n=  47)[4E0C] DeviceUUIDNotification:
+    (n=  29)[4E0B] DeviceTimeUpdate:

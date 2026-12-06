@@ -13,12 +13,13 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state and the first read-only iAP2 experiment.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state and Phases 0–1 of the P0480 iAP2 evaluation.
 
 ## Research record
 
 - [Research baseline](docs/baseline.md) — starting conditions recorded on 19 November 2026.
 - [P0480 iAP2 evaluation, Phase 0](docs/experiments/p0480-iap2/phase-0.md) — read-only inventory and USB session reference, 19 November 2026.
+- [P0480 iAP2 evaluation, Phase 1](docs/experiments/p0480-iap2/phase-1.md) — compatibility check with the newer driver across three USB sessions, 19 November 2026.
 
 ## Prior work and acknowledgements
 
