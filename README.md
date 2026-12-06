@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, and the intervening Bonjour and CarPlay Control API observations.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, and Phase A1.
 
 ## Safety
 
@@ -28,6 +28,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Manual hotspot and Bonjour observation](docs/experiments/p0480-iap2/bonjour-observation.md) — network reachability and service discovery, 19 November 2026.
 - [CarPlay Control API probe](docs/experiments/p0480-iap2/control-api-probe.md) — invitation response and receiver callbacks across USB and Wi-Fi, 19 November 2026.
 - [P0480 iAP2 evaluation, Phase 2b](docs/experiments/p0480-iap2/phase-2b.md) — Bluetooth transport announcement and iOS connection updates, 19 November 2026.
+- [Phase A1: Wi-Fi pairing gate](docs/experiments/phase-a/a1-wifi-pairing-gate.md) — invitation accepted, with no receiver callback in the test window, 19 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
