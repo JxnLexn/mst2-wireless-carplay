@@ -11,6 +11,8 @@ Independent research into adding adapter-free Wireless CarPlay to the USB-only M
 
 Findings from this vehicle and software version must not be assumed to apply to other MIB2 variants.
 
+The [research baseline](docs/baseline.md) records the starting state observed on 19 November 2026. Later experiments will be documented under their original phase and test identifiers.
+
 ## Status
 
 This is ongoing interoperability research. An end-to-end Wireless CarPlay session on the head unit has **not** yet been demonstrated. This public repository currently contains no implementation, installation package, OEM firmware, patched binaries, credentials, or raw device logs.
