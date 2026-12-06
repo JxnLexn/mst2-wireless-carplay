@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an offline B2 probe/restore copy from a user-supplied P0254 binary.
+"""Build offline B2/C2 probe and restore copies from a user-supplied P0254 binary.
 
 This program writes only into --output. It never connects to a head unit.
 The output contains proprietary executable bytes and must stay private.
@@ -20,9 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
 PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
+PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
 SOURCE = Path(__file__).with_name("wcp_bt.c")
 UPSTREAM_COMMIT = "80e9e0cb7dd387e2fb97b7f142c7b941430209ff"
-MODES = {"probe": 1, "probe-v2": 1, "restore": 2}
+MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "restore": 2}
 HOOKS_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOKS_V2 = {**HOOKS_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 
@@ -60,6 +61,9 @@ def binding(raw: bytes, profile: dict, selected_hooks: dict, Image, arm_bl_decod
     constants = {name: int(value, 16) for name, value in profile["functions"].items()}
     for name, symbol in profile["imports"].items():
         constants[name] = image.function(symbol)
+    for name, expected in profile.get("import_addresses", {}).items():
+        if constants[name] != int(expected, 16):
+            raise ValueError(f"import {name} has an unexpected P0254 address")
     constants.update({name: int(value, 16) for name, value in profile["layout"].items()})
     hooks = []
     for hook in profile["hooks"]:
@@ -97,8 +101,10 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
              "-fno-slp-vectorize", "-fno-stack-protector", "-O2", "-ffunction-sections",
              "-Wall", "-Werror", f"-DWCP_MODE={MODES[mode]}",
              "-I", str(target_dir), "-I", str(upstream / "native/runtime")]
-    if mode == "probe-v2":
+    if mode in ("probe-v2", "probe-v3"):
         flags.append("-DWCP_V2=1")
+    if mode == "probe-v3":
+        flags.append("-DWCP_V3=1")
     subprocess.run([clang, *flags, "-c", str(SOURCE), "-o", str(obj)], check=True)
     link(obj, binding_data["base"], linked, "wa")
     extension = linked.read_bytes()
@@ -127,7 +133,7 @@ def main() -> int:
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--upstream", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("probe", "probe-v2", "restore", "both", "all"), default="both")
+    parser.add_argument("--mode", choices=("probe", "probe-v2", "probe-v3", "restore", "both", "all"), default="both")
     parser.add_argument("--clang", default=shutil.which("clang", path="/opt/homebrew/opt/llvm/bin") or "clang")
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -143,9 +149,10 @@ def main() -> int:
         modes = ("probe", "restore") if args.mode == "both" else \
                 tuple(MODES) if args.mode == "all" else (args.mode,)
         for mode in modes:
-            profile_path = PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
+            profile_path = PROFILE_V3 if mode == "probe-v3" else \
+                           PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
             profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
-            selected_hooks = HOOKS_V2 if mode == "probe-v2" else HOOKS_V1
+            selected_hooks = HOOKS_V2 if mode in ("probe-v2", "probe-v3") else HOOKS_V1
             binding_data = binding(raw, profile, selected_hooks, Image, arm_bl_decode)
             build(mode, raw, args.upstream.resolve(), output, args.clang,
                   binding_data, patch_image, link)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only structural check of an offline B2 build and its original input."""
+"""Read-only structural check of an offline B2/C2 build and its original input."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from elftools.elf.elffile import ELFFile
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
 PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
+PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
 HOOK_NAMES_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOK_NAMES_V2 = {**HOOK_NAMES_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 
@@ -41,10 +42,12 @@ def bl_target(word: int, address: int) -> int:
 
 def verify(binary: Path, artifact_dir: Path) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
-    v2 = record["mode"] == "probe-v2"
-    require(record["mode"] in ("probe", "probe-v2", "restore"), "unknown build mode")
-    profile = json.loads((PROFILE_V2 if v2 else PROFILE_V1).read_text(encoding="utf-8"))["wa"]
-    hook_names = HOOK_NAMES_V2 if v2 else HOOK_NAMES_V1
+    extended = record["mode"] in ("probe-v2", "probe-v3")
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "restore"), "unknown build mode")
+    profile_path = PROFILE_V3 if record["mode"] == "probe-v3" else \
+                   PROFILE_V2 if extended else PROFILE_V1
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
+    hook_names = HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -109,6 +112,8 @@ def verify(binary: Path, artifact_dir: Path) -> None:
                 f"hook {address:#x} targets the wrong extension function")
 
     functions = {int(value, 16): name for name, value in profile["functions"].items()}
+    functions.update({int(value, 16): name for name, value in
+                      profile.get("import_addresses", {}).items()})
     md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_ARM)
     md.detail = True
     instructions = list(md.disasm(extension, base))
@@ -133,6 +138,7 @@ def verify(binary: Path, artifact_dir: Path) -> None:
             register, immediate = operands[0].reg, operands[1].imm & 0xFFFF
             if instruction.mnemonic == "movw":
                 low[register] = immediate
+                values.pop(register, None)
             elif register in low:
                 values[register] = (immediate << 16) | low.pop(register)
                 words.add(values[register])
@@ -142,6 +148,14 @@ def verify(binary: Path, artifact_dir: Path) -> None:
             delta = operands[2].imm if instruction.mnemonic == "add" else -operands[2].imm
             values[operands[0].reg] = (values[operands[1].reg] + delta) & 0xFFFFFFFF
             words.add(values[operands[0].reg])
+            low.pop(operands[0].reg, None)
+        else:
+            # A load or another instruction may overwrite a register after
+            # movw/movt. Do not carry its old constant into a later add/sub.
+            _, written = instruction.regs_access()
+            for register in written:
+                low.pop(register, None)
+                values.pop(register, None)
     lowest = min(segment["p_vaddr"] for segment in old_segments
                  if segment["p_type"] == "PT_LOAD")
     stock_refs = {word for word in words if lowest <= word < base}
@@ -152,7 +166,7 @@ def verify(binary: Path, artifact_dir: Path) -> None:
     print("Original SHA-256: match")
     print("Program headers: one GNU note reused; QNX note preserved")
     print(f"Original-byte changes: {len(differences)}, limited to header and {len(hook_names)} hooks")
-    print("Extension calls: inside extension or B1 profile")
+    print("Extension calls: inside extension or selected P0254 profile")
     print("HIF schema: P0254 type codes")
     print("Overall: pass")
 

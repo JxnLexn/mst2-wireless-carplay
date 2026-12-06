@@ -2,6 +2,7 @@
  *
  * Reconstructed from the retained later prototype and the B2 research record.
  * WCP_V2 adds the C2 v2 disconnect detour and 0x6301 confirmation handler.
+ * WCP_V3 adds the C2 v3 bounded detection/SYN retry and HIF trace.
  * The HIF interface and parts of the registration pattern derive from
  * MIB STD2 WirelessBridge (Copyright (c) 2026 MIB STD2 WirelessBridge
  * contributors, MIT); see ../../third_party/mib-std2-wirelessbridge-LICENSE.
@@ -21,8 +22,14 @@
 #ifndef WCP_V2
 #define WCP_V2 0
 #endif
+#ifndef WCP_V3
+#define WCP_V3 0
+#endif
 #if WCP_V2 && WCP_MODE != 1
 #error "WCP_V2 requires WCP_MODE=1"
+#endif
+#if WCP_V3 && !WCP_V2
+#error "WCP_V3 requires WCP_V2=1"
 #endif
 
 #define OPC_APP_INIT 0x0401u
@@ -36,6 +43,11 @@
 #define FUNCTION_SPP 1u
 #define LOG_HEX_MAX 48u
 #define SCHEMA_DATA "17, 13 data"
+#if WCP_V3
+#define RETRY_MS 700u
+#define MAX_SENDS 20u
+#define TRACE_MAX 300u
+#endif
 
 enum { UUID_16 = 1, UUID_128 = 3 };
 
@@ -44,6 +56,13 @@ static const uint8_t SPP_UUID[2] = {0x11, 0x01};
 static const uint8_t IAP2_UUID[16] = {0x00, 0x00, 0x00, 0x00, 0xde, 0xca, 0xfa, 0xde,
                                     0xde, 0xca, 0xde, 0xaf, 0xde, 0xca, 0xca, 0xff};
 static const uint8_t IAP2_DETECT[6] = {0xff, 0x55, 0x02, 0x00, 0xee, 0x10};
+#if WCP_V3
+/* Fixed 29-byte link SYN observed from the head unit's USB iAP2 driver. */
+static const uint8_t IAP2_SYN[29] = {0xff, 0x5a, 0x00, 0x1d, 0x80, 0x24, 0x00, 0x00, 0xe6,
+                                    0x01, 0x01, 0x10, 0x00, 0x07, 0xd0, 0x00, 0x16, 0x1e,
+                                    0x01, 0x01, 0x00, 0x02, 0x02, 0x01, 0x01, 0x03, 0x02,
+                                    0x01, 0xd5};
+#endif
 #endif
 
 static void *g_handler;
@@ -54,6 +73,12 @@ static uint32_t g_connected;
 static uint32_t g_instance;
 static uint32_t g_rx_packets;
 static uint32_t g_rx_bytes;
+#if WCP_V3
+static uint32_t g_sends;
+static uint32_t g_last_ms;
+static uint32_t g_trace_left;
+static uint32_t g_trace_no;
+#endif
 #endif
 
 static uint32_t opcode_of(void *hl, const uint8_t *buf, uint32_t len, uint32_t *offset) {
@@ -103,6 +128,23 @@ static void uuid_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node
 }
 
 #if WCP_MODE == 1
+#if WCP_V3
+/* QNX timeb has room for platform padding; the spare area bounds the write. */
+struct wcp_timeb {
+    uint32_t time;
+    uint16_t millitm;
+    int16_t timezone;
+    int16_t dstflag;
+    uint16_t pad;
+    uint32_t spare[4];
+};
+typedef int (*ftime_fn)(struct wcp_timeb *);
+static uint32_t now_ms(void) {
+    struct wcp_timeb t = {0, 0, 0, 0, 0, {0, 0, 0, 0}};
+    ((ftime_fn)WA_FTIME)(&t);
+    return t.time * 1000u + (t.millitm < 1000u ? t.millitm : 0u);
+}
+#endif
 static void spp_send(void *hl, const uint8_t *data, uint16_t length) {
     uint8_t instance = (uint8_t)g_instance;
     uint16_t encoded_length = length;
@@ -110,8 +152,48 @@ static void spp_send(void *hl, const uint8_t *data, uint16_t length) {
         {&instance, 1, 0}, {&encoded_length, 2, 0}, {data, length, 0}
     };
     BuildAndQueueMessage(hl, OPC_SPP_TX, 3u, params, 0);
+#if !WCP_V3
     Log(hl, WAA_LOG_LEVEL, "WCP_BT: iAP2 detection sent, bytes=%u\n", length);
+#endif
 }
+
+#if WCP_V3
+/* Even packet numbers send detection, odd ones send the fixed link SYN. */
+static void send_next(void *hl) {
+    uint32_t n = g_sends++;
+    g_last_ms = now_ms();
+    if (n & 1u)
+        spp_send(hl, IAP2_SYN, sizeof(IAP2_SYN));
+    else
+        spp_send(hl, IAP2_DETECT, sizeof(IAP2_DETECT));
+    Log(hl, WAA_LOG_LEVEL, "WCP_BT: TX #%u %s (%u bytes) t=%u\n", n + 1,
+        (n & 1u) ? "link SYN" : "iAP2 detection", (n & 1u) ? 29u : 6u, g_last_ms);
+}
+
+/* Retries are checked only after an incoming HIF message. */
+static void retry_tick(void *hl) {
+    if (!g_connected || g_rx_packets || g_sends >= MAX_SENDS)
+        return;
+    if (now_ms() - g_last_ms >= RETRY_MS)
+        send_next(hl);
+}
+
+static void trace_hif(void *hl, uint32_t opcode, const uint8_t *data, uint32_t length) {
+    char text[2 * LOG_HEX_MAX + 1];
+    if (!g_trace_left)
+        return;
+    g_trace_left--;
+    g_trace_no++;
+    if ((opcode & 0xf000u) == 0x6000u) {
+        hex(text, data, length < LOG_HEX_MAX ? length : LOG_HEX_MAX);
+        Log(hl, WAA_LOG_LEVEL, "WCP_BT: HIF #%u op=0x%04x len=%u data=%s%s\n",
+            g_trace_no, opcode, length, text, length > LOG_HEX_MAX ? "..." : "");
+    } else {
+        Log(hl, WAA_LOG_LEVEL, "WCP_BT: HIF #%u op=0x%04x len=%u\n",
+            g_trace_no, opcode, length);
+    }
+}
+#endif
 
 static void rx_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
     char text[2 * LOG_HEX_MAX + 1];
@@ -164,7 +246,14 @@ static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t l
             g_connected = 1;
             g_instance = instance;
             g_rx_packets = g_rx_bytes = 0;
+#if WCP_V3
+            g_sends = 0;
+            g_trace_left = TRACE_MAX;
+            g_trace_no = 0;
+            send_next(hl);
+#else
             spp_send(hl, IAP2_DETECT, sizeof(IAP2_DETECT));
+#endif
         }
     } else if (opcode == OPC_DISCONNECTED && length == 13) {
         uint32_t function = ((uint32_t)data[8] << 24) | ((uint32_t)data[9] << 16) |
@@ -242,6 +331,12 @@ uint16_t *wcp_rx(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint
 #if WCP_MODE == 1
     else if (opcode == OPC_CONNECTED || opcode == OPC_DISCONNECTED)
         lifecycle(hl, opcode, buf + offset + 4u, payload);
+#if WCP_V3
+    if (g_connected) {
+        trace_hif(hl, opcode, buf + offset + 4u, payload);
+        retry_tick(hl);
+    }
+#endif
 #endif
     return result;
 }

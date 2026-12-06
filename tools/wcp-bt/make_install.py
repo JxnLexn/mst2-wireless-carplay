@@ -64,7 +64,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu-conf", type=Path, required=True)
     parser.add_argument("--build-output", type=Path, required=True)
-    parser.add_argument("--probe-mode", choices=("probe", "probe-v2"), default="probe")
+    parser.add_argument("--probe-mode", choices=("probe", "probe-v2", "probe-v3"), default="probe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
