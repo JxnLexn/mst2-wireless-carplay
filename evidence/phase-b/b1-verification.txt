@@ -1,0 +1,8 @@
+# Phase B1 — selected offline verification result
+# Input: local P0254 wirelessadapter.main matching the public profile SHA-256.
+# The proprietary executable and absolute local path are excluded.
+
+SHA-256: match
+ELF: little-endian ARM32
+Function starts: 8/8 match
+BL hook targets: 7/7 match

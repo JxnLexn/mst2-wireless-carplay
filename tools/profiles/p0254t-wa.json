@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "p0254t-wa-b1",
+  "description": "P0254T wirelessadapter.main static Phase B1 profile for the exact SHA-256 below",
+  "source": "P0254 function and hook mapping derived by comparing local executables with the MIT-licensed MIB STD2 WirelessBridge p0480t-cpu profile (commit 80e9e0cb7dd387e2fb97b7f142c7b941430209ff)",
+  "wa": {
+    "sha256": "337a0e7b17a28d6c0c35335cc6e33618816afa0f6df8250a0cef0c490d5c720e",
+    "functions": {
+      "WA_REGISTER_CMD": "0x176094",
+      "WA_UPDATE_CMD": "0x174650",
+      "WA_REGISTER_HANDLER": "0x175f00",
+      "WA_QUEUE_MESSAGE": "0x1797fc",
+      "WA_LOG": "0x1201e8",
+      "WA_REGISTER_CALLBACKS": "0x16697c",
+      "WA_PARSE": "0x1737e4",
+      "WA_AUTHORISE_STOCK": "0x16ad44"
+    },
+    "imports": {
+      "WA_WAIT": "_ZN3tsd6common3ipc4waitEj"
+    },
+    "layout": {
+      "WA_HIFLIB": "0x14",
+      "WA_ASIP_PREFIX": "0x15",
+      "WA_PARAM_STRIDE": "0x8",
+      "WA_PARAM_SIZE": "0x4"
+    },
+    "schema_type_codes": {
+      "note": "P0254 type codes are one below P0480: upstream '18, 14 data' maps to '17, 13 data' here",
+      "u16_length": 17,
+      "data": 13
+    },
+    "hooks": [
+      {"at": "0x167de0", "kind": "bl", "target": "WA_REGISTER_CALLBACKS", "p0480t": "0x19a3b8", "context": "HifHandler constructor, called variant at 0x167d10"},
+      {"at": "0x1679d4", "kind": "bl", "target": "WA_PARSE", "p0480t": "0x199fac"},
+      {"at": "0x118c20", "kind": "bl", "target": "WA_WAIT", "p0480t": "0x11936c"},
+      {"at": "0x118cb4", "kind": "bl", "target": "WA_WAIT", "p0480t": "0x119400"},
+      {"at": "0x167b9c", "kind": "bl", "target": "WA_LOG", "p0480t": "0x19a0a4", "context": "HifHandler destructor"},
+      {"at": "0x167c74", "kind": "bl", "target": "WA_LOG", "p0480t": "0x19a24c", "context": "HifHandler destructor"},
+      {"at": "0x166cd0", "kind": "bl", "target": "WA_REGISTER_HANDLER", "p0480t": "0x19920c", "context": "RegisterHandler(0x402, OnAuthoriseInd_static)"}
+    ]
+  }
+}

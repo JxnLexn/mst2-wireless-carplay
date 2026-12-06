@@ -1,4 +1,18 @@
-# iAP2 log analysis
+# Research tools
+
+## Phase B1: offline wireless adapter profile check
+
+`profiles/p0254t-wa.json` records the B1 mapping of the P0254 wireless adapter executable. `verify_wa_profile.py` checks a user-supplied copy of that exact executable: SHA-256, ELF/ARM layout, function starts in `.ARM.exidx`, and the seven recorded `BL` hook targets. It reads the file without changing it and needs only Python's standard library.
+
+```sh
+python3 tools/verify_wa_profile.py \
+  tools/profiles/p0254t-wa.json \
+  /path/to/your/tsd.mibstd2.system.wirelessadapter.main
+```
+
+The binary and any device logs stay outside this repository. A different firmware hash is rejected before address checks. The [B1 report](../docs/experiments/phase-b/b1-wireless-adapter-profile.md) explains the mapping and its limits. The profile adapts the structure and selected hook mappings of the [MIT-licensed upstream P0480 profile](https://github.com/kkrvch/mib-std2-wirelessbridge/blob/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/profiles/p0480t-cpu.json); its [copyright and permission notice](../third_party/mib-std2-wirelessbridge-LICENSE) is included here. Original P0254 findings are covered by this repository's license.
+
+## iAP2 log analysis
 
 ## Public read-only capture tool
 
