@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, and vehicle tests C0–C2 v3.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, and vehicle tests C0–C2b.
 
 ## Safety
 
@@ -35,6 +35,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase C2 v1: first Bluetooth probe](docs/experiments/phase-c/c2-v1-bluetooth-probe.md) — module UUID command accepted and iPhone SPP connection observed at USB start, 19 November 2026.
 - [Phase C2 v2: preserve SPP](docs/experiments/phase-c/c2-v2-preserve-spp.md) — SPP remained connected through the USB CarPlay handoff while the iPhone sent no observed SPP payload, 19 November 2026.
 - [Phase C2 v3: retry and trace](docs/experiments/phase-c/c2-v3-retry-and-trace.md) — bounded detection and link-SYN sends were module-confirmed; no inbound SPP payload was observed, 19 November 2026.
+- [Phase C2b: peer data-path check](docs/experiments/phase-c/c2b-peer-data-path.md) — Mac RFCOMM pre-check rejected; Xperia confirmed the probe's SPP transmit and receive path, 19–20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 

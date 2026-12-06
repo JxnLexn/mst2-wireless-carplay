@@ -52,6 +52,34 @@ python3 tools/wcp-bt/make_install.py \
 
 The host test runs the gate against dummy executables in a temporary directory. The private output includes proprietary patched binaries and stays outside the repository. The historical vehicle runner is not included here: it contains device-specific access assumptions and later-phase operations. The [C0–C1 report](../docs/experiments/phase-c/c0-c1-start-gate.md) separates the past vehicle observations from these offline reproduction tools.
 
+## Phase C2b: SPP peer tools
+
+The [C2b report](../docs/experiments/phase-c/c2b-peer-data-path.md) records a Mac RFCOMM pre-check and an Xperia M2 test. The public peer sources retain the historical SDP, connection, receive, and two-message send behavior; visible text was translated into English. They contain no paired-device address. Their raw runtime output can include addresses and payload bytes, so keep it in a private location and review it before sharing.
+
+For macOS, `spp-peer/build.py` produces an ad hoc signed app in a fresh directory outside the repository. Launch the **app** through `open` so macOS can grant it Bluetooth permission. The historical Mac pre-check could list SDP services, but the Golf rejected its RFCOMM channel request before the data-path test.
+
+```sh
+BT_ADDRESS='YOUR_HEAD_UNIT_BLUETOOTH_ADDRESS'
+python3 tools/spp-peer/build.py --output /path/to/private-mac-peer
+open -W -n --stdout /path/to/private-mac-peer/peer.log \
+  --stderr /path/to/private-mac-peer/peer.err \
+  /path/to/private-mac-peer/SPPPeer.app --args sdp "$BT_ADDRESS"
+```
+
+For the Xperia test, `spp-android/build.py` builds an Android API 19 APK with Android build-tools 34.0.0 and generates a new **local test signing key** in the private output directory. It needs `javac`, `keytool`, and an Android SDK containing platform `android-19`. The historical peer was a Sony Xperia M2 on Android 4.4.4. The example uses its observed RFCOMM channel 5; check the target unit's SDP record first.
+
+```sh
+BT_ADDRESS='YOUR_HEAD_UNIT_BLUETOOTH_ADDRESS'
+python3 tools/spp-android/build.py --output /path/to/private-android-peer
+adb install -r /path/to/private-android-peer/wcp-spptest.apk
+adb shell am start -S -n de.wcp.spptest/.Main -e mode sdp -e addr "$BT_ADDRESS"
+adb shell am start -S -n de.wcp.spptest/.Main -e mode connect \
+  -e addr "$BT_ADDRESS" -e channel 5 -e send none -e seconds 15
+adb logcat -s WCPSPP
+```
+
+The historical active run used the same `connect` mode with the probe selected for one boot, a 60-second duration, and the app's fixed default message `WCP-AND-TEST\n` at 3 s and 10 s. The public build scripts make local tools only; they do not connect to a head unit or install an app on a phone. [Build checks](../evidence/phase-c/c2b-offline-verification.md) and the [redacted event extract](../evidence/phase-c/c2b-redacted.md) are separate from the historical vehicle result.
+
 ## iAP2 log analysis
 
 ## Public read-only capture tool

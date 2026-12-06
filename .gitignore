@@ -2,5 +2,11 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .DS_Store
+*.apk
+*.keystore
+*.pklg
+*.class
+*.dex
+*.app/
 private/
 raw/
