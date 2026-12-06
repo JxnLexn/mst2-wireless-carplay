@@ -9,24 +9,24 @@ Independent research into adding adapter-free Wireless CarPlay to the USB-only M
 - Software: `MST2_EU_VW_ZR_P0254T`, MU version `0254`.
 - Starting point: wired CarPlay works; the head unit has a built-in Wi-Fi hotspot.
 
-Findings from this vehicle and software version must not be assumed to apply to other MIB2 variants.
+Scope: the vehicle and software version listed above.
 
-The [research baseline](docs/baseline.md) records the starting state observed on 19 November 2026. Later experiments will be documented under their original phase and test identifiers.
+The [research baseline](docs/baseline.md) records the starting state observed on 19 November 2026.
 
 ## Status
 
-This is ongoing interoperability research. An end-to-end Wireless CarPlay session on the head unit has **not** yet been demonstrated. This public repository currently contains no implementation, installation package, OEM firmware, patched binaries, credentials, or raw device logs.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public documentation currently covers the vehicle's starting state; later findings will follow their original phase and test identifiers.
 
 ## Prior work and acknowledgements
 
-- [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) by Olli and contributors was used as a research and diagnostic tool. The Toolbox is MIT-licensed; no Toolbox code is included here.
-- [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) by its contributors provided a read-only collector and technical starting points for private prototypes. Some private prototype code is derived from that MIT-licensed project. No WirelessBridge code is included in this initial public repository. Any future publication of derived code must retain its original notices and license rights.
-- [Monocypher](https://monocypher.org/) was used in a private cryptographic prototype under its own BSD-2-Clause/CC0 terms. It is not included here.
+- [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) by Olli and contributors was used as a research and diagnostic tool. Its code and MIT license remain with the upstream project.
+- [mib-std2-wirelessbridge](https://github.com/kkrvch/mib-std2-wirelessbridge) by its contributors provided a read-only collector and technical starting points for private prototypes. Some private prototype code is derived from that MIT-licensed project. Future publications of derived code will preserve the upstream copyright notices and MIT license rights.
+- [Monocypher](https://monocypher.org/) was used in a private cryptographic prototype under its own BSD-2-Clause/CC0 terms.
 
 Research, prototype code, and documentation were developed with assistance from **Claude Opus 5.5** and **GPT-6 Sol**. Experimental results are identified separately from hypotheses and untested implementations.
 
 ## License and independence
 
-Original material in this repository is offered under the [PolyForm Noncommercial License 1.0.0](LICENSE). Noncommercial use, modification, and sharing are permitted under its terms. Commercial use requires separate permission from the copyright holder. Third-party components retain their own licenses; this license does not cover Volkswagen, Apple, or QNX software.
+Original material in this repository is offered under the [PolyForm Noncommercial License 1.0.0](LICENSE). Noncommercial use, modification, and sharing are permitted under its terms. Commercial use requires separate permission from the copyright holder. Third-party components and Volkswagen, Apple, and QNX software retain their respective rights and licenses.
 
-This is an independent project. It is not affiliated with or endorsed by Volkswagen, Apple, BlackBerry/QNX, or the authors of the projects acknowledged above. Product names are used only to identify the systems under study.
+This independent project is maintained by Jan Leon. Product names identify the systems under study.
