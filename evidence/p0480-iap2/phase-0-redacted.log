@@ -1,0 +1,18 @@
+# Phase 0 — selected decoded iAP2 events
+# Capture: 19 November 2026, USB CarPlay session on the P0254 test unit.
+# Selection: event and transport-field lines in their original order.
+# Redaction: component values replaced; certificate, challenge and response payloads excluded.
+
+    (n=   6)[1D00] StartIdentification
+    (n= 287)[1D01] IdentificationInformation:
+        (n=  43)[   16] USBHostTransportComponent:
+            (n=   6)[    0] TransportComponentIdentifier: [REDACTED]
+            (n=  24)[    1] TransportComponentName: [REDACTED]
+            (n=   4)[    2] TransportSupportsiAP2Connection
+            (n=   5)[    3] USBHostTransportCarPlayInterfaceNumber: 01
+    (n=   6)[1D02] IdentificationAccepted
+    (n=   6)[AA00] RequestAuthenticationCertificate
+    (n= 918)[AA01] AuthenticationCertificate:
+    (n=  30)[AA02] RequestAuthenticationChallenge:
+    (n= 138)[AA03] AuthenticationResponse:
+    (n=   6)[AA05] AuthenticationSucceeded
