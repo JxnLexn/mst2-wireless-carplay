@@ -15,6 +15,10 @@ Scope: the vehicle and software version listed above.
 
 This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state and Phases 0–2 of the P0480 iAP2 evaluation.
 
+## Safety
+
+This project documents experimental work on one 2016 Golf 7 Variant with MIB2 Standard P0254T. Changes to infotainment software may interrupt CarPlay or other head-unit functions. Verify the exact hardware and software version, keep tested backups and a recovery path, and perform experiments with the vehicle parked. Work on equipment you own or are authorized to service. The [LICENSE](LICENSE) contains the warranty and liability terms.
+
 ## Research record
 
 - [Research baseline](docs/baseline.md) — starting conditions recorded on 19 November 2026.
