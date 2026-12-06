@@ -46,17 +46,18 @@ def cpu_config(original: bytes) -> bytes:
     return modified
 
 
-def artifacts(build_output: Path, probe_mode: str) -> dict[str, bytes]:
+def artifacts(build_output: Path, probe_mode: str, include_wmm: bool) -> dict[str, bytes]:
     expected_input = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]["sha256"]
     result = {}
-    for mode in (probe_mode, "restore"):
+    modes = (probe_mode, "restore", "wmm") if include_wmm else (probe_mode, "restore")
+    for mode in modes:
         folder = build_output / mode
         record = json.loads((folder / "build.json").read_text(encoding="utf-8"))
         binary = (folder / "tsd.mibstd2.system.wirelessadapter.main").read_bytes()
         if record["mode"] != mode or record["input_sha256"] != expected_input or \
                 sha256(binary) != record["output_sha256"]:
             raise ValueError(f"{mode} build artifact does not match its verified manifest")
-        result["wa.probe" if mode == probe_mode else "wa.restore"] = binary
+        result["wa.probe" if mode == probe_mode else f"wa.{mode}"] = binary
     return result
 
 
@@ -65,6 +66,7 @@ def main() -> int:
     parser.add_argument("--cpu-conf", type=Path, required=True)
     parser.add_argument("--build-output", type=Path, required=True)
     parser.add_argument("--probe-mode", choices=("probe", "probe-v2", "probe-v3"), default="probe")
+    parser.add_argument("--include-wmm", action="store_true", help="include the Phase W AP probe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -77,7 +79,7 @@ def main() -> int:
         files = {"cpu.conf.wcp": cpu_config(original), "run.sh": RUN.read_bytes()}
         if not files["run.sh"].startswith(b"#!/bin/sh\n") or b"\r" in files["run.sh"]:
             raise ValueError("invalid run.sh template")
-        files.update(artifacts(args.build_output, args.probe_mode))
+        files.update(artifacts(args.build_output, args.probe_mode, args.include_wmm))
         os.umask(0o077)
         output.mkdir(mode=0o700, parents=True)
         for name, data in files.items():
@@ -89,7 +91,7 @@ def main() -> int:
         (output / "SHA256SUMS").write_text("\n".join(checksums) + "\n", encoding="ascii")
         print("Prepared private Phase C files: one cpu.conf command line changed")
         print(f"cpu.conf.wcp SHA-256: {sha256(files['cpu.conf.wcp'])}")
-        print("Artifacts: cpu.conf.wcp, run.sh, wa.probe, wa.restore, SHA256SUMS")
+        print("Artifacts: " + ", ".join(files) + ", SHA256SUMS")
     except (OSError, KeyError, ValueError, json.JSONDecodeError) as error:
         print(f"Preparation failed: {error}", file=sys.stderr)
         return 1

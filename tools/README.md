@@ -80,6 +80,24 @@ adb logcat -s WCPSPP
 
 The historical active run used the same `connect` mode with the probe selected for one boot, a 60-second duration, and the app's fixed default message `WCP-AND-TEST\n` at 3 s and 10 s. The public build scripts make local tools only; they do not connect to a head unit or install an app on a phone. [Build checks](../evidence/phase-c/c2b-offline-verification.md) and the [redacted event extract](../evidence/phase-c/c2b-redacted.md) are separate from the historical vehicle result.
 
+## Phase W1: offline WMM copy
+
+`wcp-bt/wcp_wmm.c` reconstructs the historical P0254 AP-start hook. It sets `wmmEnabled` in message `0xA503` and logs the EDCA sets. The [W1 report](../docs/experiments/phase-w/w1-inactive-wmm-install.md) explains the historical AIFS validation error, which is intentionally preserved in this research variant. The [WMM profile](profiles/p0254t-wa-wmm.json) pins the final EDCA-copy hook and the `memcpy` import. The code adapts the already attributed MIB STD2 WirelessBridge linker and patcher; its original WMM logic follows this repository's license.
+
+Build and verify in a fresh private directory with your own exact P0254 executable and the pinned upstream checkout:
+
+```sh
+python3 tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/private-wmm-build --mode wmm
+python3 tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/private-wmm-build/wmm
+```
+
+`--mode all` includes WMM alongside the earlier probe and restore variants. To prepare an offline Phase C file set that also contains `wa.wmm`, pass `--include-wmm` to `make_install.py` with a build output containing the selected probe, restore, and WMM variants. The generated patched executable stays outside the repository. The public gate's `wmm` selection is covered by `test_run_sh.sh`; installing or arming it on a vehicle is a separate action.
+
 ## iAP2 log analysis
 
 ## Public read-only capture tool

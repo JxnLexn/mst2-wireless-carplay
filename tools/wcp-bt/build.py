@@ -21,11 +21,14 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
 PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
 PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
-SOURCE = Path(__file__).with_name("wcp_bt.c")
+PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
+SOURCE_BT = Path(__file__).with_name("wcp_bt.c")
+SOURCE_WMM = Path(__file__).with_name("wcp_wmm.c")
 UPSTREAM_COMMIT = "80e9e0cb7dd387e2fb97b7f142c7b941430209ff"
-MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "restore": 2}
+MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "restore": 2, "wmm": 3}
 HOOKS_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOKS_V2 = {**HOOKS_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
+HOOKS_WMM = {"WA_MEMCPY": "wcp_ap_edca"}
 
 
 def sha256(data: bytes) -> str:
@@ -93,6 +96,7 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
     target_dir = output / mode
     target_dir.mkdir(mode=0o700)
     write_header(binding_data, target_dir / "profile_generated.h")
+    source = SOURCE_WMM if mode == "wmm" else SOURCE_BT
     obj = target_dir / "wcp_bt.o"
     linked = target_dir / "wcp_bt.elf"
     flags = ["-target", "armv7-none-eabi", "-marm", "-mcpu=cortex-a9",
@@ -105,7 +109,7 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
         flags.append("-DWCP_V2=1")
     if mode == "probe-v3":
         flags.append("-DWCP_V3=1")
-    subprocess.run([clang, *flags, "-c", str(SOURCE), "-o", str(obj)], check=True)
+    subprocess.run([clang, *flags, "-c", str(source), "-o", str(obj)], check=True)
     link(obj, binding_data["base"], linked, "wa")
     extension = linked.read_bytes()
     patched = patch_image(raw, extension, binding_data, "runtime")
@@ -116,7 +120,7 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
         "input_sha256": binding_data["sha256"],
         "output_sha256": sha256(patched),
         "extension_sha256": sha256(extension),
-        "source_sha256": sha256(SOURCE.read_bytes()),
+        "source_sha256": sha256(source.read_bytes()),
         "base": hex(binding_data["base"]),
         "hooks": [{"at": hex(hook["at"]), "stock": hex(hook["expected"]),
                    "runtime": hook["runtime"]} for hook in binding_data["hooks"]],
@@ -133,7 +137,7 @@ def main() -> int:
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--upstream", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("probe", "probe-v2", "probe-v3", "restore", "both", "all"), default="both")
+    parser.add_argument("--mode", choices=("probe", "probe-v2", "probe-v3", "restore", "wmm", "both", "all"), default="both")
     parser.add_argument("--clang", default=shutil.which("clang", path="/opt/homebrew/opt/llvm/bin") or "clang")
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -149,10 +153,12 @@ def main() -> int:
         modes = ("probe", "restore") if args.mode == "both" else \
                 tuple(MODES) if args.mode == "all" else (args.mode,)
         for mode in modes:
-            profile_path = PROFILE_V3 if mode == "probe-v3" else \
+            profile_path = PROFILE_WMM if mode == "wmm" else \
+                           PROFILE_V3 if mode == "probe-v3" else \
                            PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
             profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
-            selected_hooks = HOOKS_V2 if mode in ("probe-v2", "probe-v3") else HOOKS_V1
+            selected_hooks = HOOKS_WMM if mode == "wmm" else \
+                             HOOKS_V2 if mode in ("probe-v2", "probe-v3") else HOOKS_V1
             binding_data = binding(raw, profile, selected_hooks, Image, arm_bl_decode)
             build(mode, raw, args.upstream.resolve(), output, args.clang,
                   binding_data, patch_image, link)

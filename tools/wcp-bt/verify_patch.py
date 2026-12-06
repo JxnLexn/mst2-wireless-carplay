@@ -19,8 +19,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
 PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
 PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
+PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
 HOOK_NAMES_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOK_NAMES_V2 = {**HOOK_NAMES_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
+HOOK_NAMES_WMM = {"WA_MEMCPY": "wcp_ap_edca"}
 
 
 class VerificationError(ValueError):
@@ -43,11 +45,13 @@ def bl_target(word: int, address: int) -> int:
 def verify(binary: Path, artifact_dir: Path) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
     extended = record["mode"] in ("probe-v2", "probe-v3")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "restore"), "unknown build mode")
-    profile_path = PROFILE_V3 if record["mode"] == "probe-v3" else \
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "restore", "wmm"), "unknown build mode")
+    profile_path = PROFILE_WMM if record["mode"] == "wmm" else \
+                   PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
-    hook_names = HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
+    hook_names = HOOK_NAMES_WMM if record["mode"] == "wmm" else \
+                 HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -161,13 +165,17 @@ def verify(binary: Path, artifact_dir: Path) -> None:
     stock_refs = {word for word in words if lowest <= word < base}
     require(stock_refs <= set(functions),
             f"absolute references outside profile: {sorted(stock_refs - set(functions))[:3]}")
-    require(b"17, 13 data" in extension and b"18, 14" not in extension,
-            "wrong HIF parameter type schema")
+    if record["mode"] == "wmm":
+        require(b"WCP_BT: WMM AP start" in extension, "WMM hook marker missing")
+    else:
+        require(b"17, 13 data" in extension and b"18, 14" not in extension,
+                "wrong HIF parameter type schema")
     print("Original SHA-256: match")
     print("Program headers: one GNU note reused; QNX note preserved")
     print(f"Original-byte changes: {len(differences)}, limited to header and {len(hook_names)} hooks")
     print("Extension calls: inside extension or selected P0254 profile")
-    print("HIF schema: P0254 type codes")
+    print("WMM hook: expected marker" if record["mode"] == "wmm" else
+          "HIF schema: P0254 type codes")
     print("Overall: pass")
 
 
