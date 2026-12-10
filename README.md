@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, and WMM tests W1–W5.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, and the Apple IE/Pi transition toward Phase D.
 
 ## Safety
 
@@ -39,6 +39,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase W1: inactive WMM installation](docs/experiments/phase-w/w1-inactive-wmm-install.md) — AP-start hook prepared and staged while the original adapter remained selected, 20 November 2026.
 - [Phase W2–W4: WMM capture](docs/experiments/phase-w/w2-w4-wmm-capture.md) — WMM appeared in AP frames and the iPhone sent QoS/HT data; the Golf downlink stayed legacy, 20 November 2026.
 - [Phase W5: function check and return](docs/experiments/phase-w/w5-function-check-and-return.md) — hotspot internet, hands-free, and wired CarPlay worked during the WMM boot; a restart selected the original adapter, 20 November 2026.
+- [W-to-D transition: Apple IE and Pi test boundary](docs/experiments/phase-d/bridge-from-w.md) — reference beacon difference, Pi IE transmission, and the saved-network autojoin limitation, 19–20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
