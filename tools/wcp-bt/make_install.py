@@ -48,12 +48,13 @@ def cpu_config(original: bytes) -> bytes:
 
 def artifacts(build_output: Path, probe_mode: str, include_wmm: bool, include_adf: bool,
               include_adf2: bool = False, include_adfw: bool = False,
-              include_adft: bool = False) -> dict[str, bytes]:
+              include_adft: bool = False, include_adfc: bool = False) -> dict[str, bytes]:
     expected_input = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]["sha256"]
     result = {}
     modes = (probe_mode, "restore") + (("wmm",) if include_wmm else ()) + \
             (("adf",) if include_adf else ()) + (("adf2",) if include_adf2 else ()) + \
-            (("adfw",) if include_adfw else ()) + (("adft",) if include_adft else ())
+            (("adfw",) if include_adfw else ()) + (("adft",) if include_adft else ()) + \
+            (("adfc",) if include_adfc else ())
     for mode in modes:
         folder = build_output / mode
         record = json.loads((folder / "build.json").read_text(encoding="utf-8"))
@@ -75,6 +76,7 @@ def main() -> int:
     parser.add_argument("--include-adf2", action="store_true", help="include the read-only Phase E0 probe")
     parser.add_argument("--include-adfw", action="store_true", help="include the bounded Phase E1 write probe")
     parser.add_argument("--include-adft", action="store_true", help="include the read-only Phase O8 module-clock probe")
+    parser.add_argument("--include-adfc", action="store_true", help="include the Phase E2 code write and readback probe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -89,7 +91,7 @@ def main() -> int:
             raise ValueError("invalid run.sh template")
         files.update(artifacts(args.build_output, args.probe_mode, args.include_wmm,
                                args.include_adf, args.include_adf2, args.include_adfw,
-                               args.include_adft))
+                               args.include_adft, args.include_adfc))
         os.umask(0o077)
         output.mkdir(mode=0o700, parents=True)
         for name, data in files.items():

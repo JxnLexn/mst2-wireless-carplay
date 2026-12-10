@@ -181,6 +181,33 @@ python3 tools/wcp-bt/test_adft.py \
 
 The host test prints only case results. Its simulator data and patched executable stay private. The file-set builder accepts `--include-adft` when its input contains the selected probe and restore artifacts plus an `adft` artifact. The start gate selects `adft` for one boot and then returns to stock. The [O8 preparation report](../docs/experiments/phase-o/o8-module-clock-preparation.md) explains the clock interpretation and limits.
 
+## Phase E2: pre-handler bytes in candidate module RAM
+
+[`wcp-bt/ieh.py`](wcp-bt/ieh.py) generates the 672-byte SH-2A pre-handler with [`sh2a.py`](wcp-bt/sh2a.py). The IE includes a Bluetooth address and display strings, so supply them in a private JSON file **outside this repository**. The builder requires the 71-byte IE layout used in E2. For a syntax-only example, use the synthetic values from `test_ieh.py`: `bluetooth_address`, `name`, `manufacturer`, and `model` are the four JSON keys. Use the actual values only in a private build. Keep the JSON, generated header, code, patched executable, and raw logs private.
+
+```sh
+/path/to/python-with-capstone tools/wcp-bt/test_ieh.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --ie-config /path/to/private-ie-config.json \
+  --output /path/to/new-private-e2-build --mode adfc
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --ie-config /path/to/private-ie-config.json \
+  --artifact-dir /path/to/new-private-e2-build/adfc
+/path/to/python-with-capstone tools/wcp-bt/test_adfc.py \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --ie-config /path/to/private-ie-config.json \
+  --artifact-dir /path/to/new-private-e2-build/adfc
+```
+
+`--mode adfc` uses the exact P0254 and UGZZF image checks from the preceding memory probes. It generates `adfc_expected.h` inside the private output directory and embeds the resulting bytes in the offline patched copy. The verifier regenerates the pre-handler from the same private JSON and checks the 15-step list, fixed write range, expected image windows, and hook changes. The host simulator checks 26 cases, including interrupted writes and changed memory. To prepare an offline file set with `wa.adfc`, supply a build-output directory containing the selected probe and restore variants plus `adfc`, and pass `--include-adfc` to `make_install.py`. The start gate recognizes `adfc` for one boot and then selects stock.
+
+The [E2 preparation report](../docs/experiments/phase-e/e2-offline-preparation.md) and [vehicle result](../docs/experiments/phase-e/e2c-e2d-result.md) separate the historical private run from this public offline reconstruction. E2 stores code without routing a message to it, so it does not demonstrate a changed beacon.
+
 ## Phase O1: offline module image inspection
 
 [`re/ugzzf_sh.py`](re/ugzzf_sh.py) is the SH-2A inspection helper used during the historical UGZZF analysis. It accepts a **user-supplied raw image** loaded at `0x18010000`, uses Capstone 5 for disassembly, and prints results locally. Its `dis` and `refs` modes helped trace the AP frame path; `fsm`, `fsms`, and `hif` inspect CSR tables. It does not retrieve firmware or contact the vehicle.
