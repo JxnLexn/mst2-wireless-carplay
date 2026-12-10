@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, and read-probe preparation D0–D1.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, and read-only module tests D0–D3.
 
 ## Safety
 
@@ -41,6 +41,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase W5: function check and return](docs/experiments/phase-w/w5-function-check-and-return.md) — hotspot internet, hands-free, and wired CarPlay worked during the WMM boot; a restart selected the original adapter, 20 November 2026.
 - [W-to-D transition: Apple IE and Pi test boundary](docs/experiments/phase-d/bridge-from-w.md) — reference beacon difference, Pi IE transmission, and the saved-network autojoin limitation, 19–20 November 2026.
 - [Phase D0–D1: bounded read-probe preparation](docs/experiments/phase-d/d0-d1-read-probe-preparation.md) — exact-image offline build and inactive installation of the five-window `adf0` probe, 20 November 2026.
+- [Phase D2–D3: five reads and return to stock](docs/experiments/phase-d/d2-d3-read-result.md) — five Flash/RAM windows matched the image, then a restart selected the original adapter, 20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
