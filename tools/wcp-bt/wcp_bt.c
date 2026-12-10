@@ -3,6 +3,8 @@
  * Reconstructed from the retained later prototype and the B2 research record.
  * WCP_V2 adds the C2 v2 disconnect detour and 0x6301 confirmation handler.
  * WCP_V3 adds the C2 v3 bounded detection/SYN retry and HIF trace.
+ * WCP_V4 adds a bounded outgoing SPP request after a stock connection request.
+ * WCP_V5 substitutes SPP for one message-profile request instead.
  * The HIF interface and parts of the registration pattern derive from
  * MIB STD2 WirelessBridge (Copyright (c) 2026 MIB STD2 WirelessBridge
  * contributors, MIT); see ../../third_party/mib-std2-wirelessbridge-LICENSE.
@@ -28,6 +30,9 @@
 #ifndef WCP_V4
 #define WCP_V4 0
 #endif
+#ifndef WCP_V5
+#define WCP_V5 0
+#endif
 #if WCP_V2 && WCP_MODE != 1
 #error "WCP_V2 requires WCP_MODE=1"
 #endif
@@ -36,6 +41,9 @@
 #endif
 #if WCP_V4 && !WCP_V3
 #error "WCP_V4 requires WCP_V3=1"
+#endif
+#if WCP_V5 && !WCP_V4
+#error "WCP_V5 requires WCP_V4=1"
 #endif
 
 #define OPC_APP_INIT 0x0401u
@@ -48,6 +56,7 @@
 #define OPC_SPP_CONFIRM 0x6301u
 #define FUNCTION_SPP 1u
 #define FUNCTION_HFP 2u
+#define FUNCTION_MSG 0x400u
 #define LOG_HEX_MAX 48u
 #define SCHEMA_DATA "17, 13 data"
 #if WCP_V3
@@ -427,10 +436,11 @@ void wcp_disconnect(void *device_manager, uint32_t function, uint32_t instance) 
 #endif
 
 #if WCP_V4
-/* The stock ConnectDevice request is always sent first. A second request is
- * allowed only for the same paired hands-free peer, with no active SPP link,
- * at most three times per boot and at least 20 seconds apart. Addresses are
- * retained only in RAM for comparison and never written to probe logs. */
+/* V4 adds an SPP request after the stock call. V5 instead substitutes SPP for
+ * one otherwise failing message-profile request, avoiding concurrent module
+ * connection requests. Both require the same paired hands-free peer, no active
+ * SPP link, at most three requests per boot, and at least 20 seconds apart.
+ * Addresses are retained only in RAM for comparison and never logged. */
 typedef void (*connect_fn)(void *, uint32_t, uint64_t, uint32_t, uint32_t);
 static int same_as_hfp(uint64_t address) {
     uint64_t big = 0, little = 0;
@@ -443,11 +453,29 @@ static int same_as_hfp(uint64_t address) {
 }
 void wcp_connect(void *device_manager, uint32_t r1, uint64_t address,
                  uint32_t function, uint32_t instance) {
+#if WCP_V5
+    if (g_handler && function == FUNCTION_MSG && g_hfp_up && !g_connected &&
+        g_out_count < OUT_MAX && same_as_hfp(address)) {
+        uint32_t now = now_ms();
+        if (!g_out_count || now - g_out_ms >= OUT_GAP_MS) {
+            g_out_count++;
+            g_out_ms = now;
+            g_out_pending = 1;
+            Log(HL_OF(g_handler), WAA_LOG_LEVEL,
+                "WCP_BT: outgoing SPP replaces message request #%u t=%u\n",
+                g_out_count, now);
+            r1 = FUNCTION_SPP;
+            function = FUNCTION_SPP;
+            instance = 0;
+        }
+    }
+#endif
 #ifdef WCP_HOSTTEST
     test_connect(device_manager, r1, address, function, instance);
 #else
     ((connect_fn)WA_CONNECT_DEVICE)(device_manager, r1, address, function, instance);
 #endif
+#if !WCP_V5
     if (!g_handler || function == FUNCTION_SPP || !g_hfp_up || g_connected ||
         g_out_count >= OUT_MAX || !same_as_hfp(address))
         return;
@@ -464,6 +492,7 @@ void wcp_connect(void *device_manager, uint32_t r1, uint64_t address,
     test_connect(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);
 #else
     ((connect_fn)WA_CONNECT_DEVICE)(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);
+#endif
 #endif
 }
 #endif

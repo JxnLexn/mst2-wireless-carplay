@@ -22,6 +22,9 @@ static cb_fn handlers[16];
 static uint32_t handler_op[16], nhandlers;
 static const char *scenario;
 static const uint8_t A[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
+#ifndef WCP_V5
+#define WCP_V5 0
+#endif
 #define A_BE 0x112233445566ull
 #define A_LE 0x665544332211ull
 #define B_BE 0x112233445567ull
@@ -153,9 +156,17 @@ int main(int argc, char **argv) {
     } else if (is("le") || is("masked_address") || is("foreign_peer") || is("spp_call")) {
         connected(A, 0, 2, 0);
         step("connect");
-        wcp_connect(&dm_obj, is("spp_call") ? 1 : 0x6, is("le") ? A_LE : is("masked_address") ? A_BE | 0xabcd000000000000ull
+        wcp_connect(&dm_obj, is("spp_call") ? 1 : WCP_V5 ? 0x400 : 0x6,
+                    is("le") ? A_LE : is("masked_address") ? A_BE | 0xabcd000000000000ull
                                                        : is("foreign_peer") ? B_BE : A_BE,
-                    is("spp_call") ? 1 : 0x6, 0);
+                    is("spp_call") ? 1 : WCP_V5 ? 0x400 : 0x6, 0);
+    } else if (is("other_profiles")) {
+        static const uint32_t other[] = {2, 4, 6, 0x20, 0x401, 0x800};
+        connected(A, 0, 2, 0);
+        for (i = 0; i < sizeof(other) / sizeof(other[0]); i++) {
+            printf("EV step other%u\n", i);
+            wcp_connect(&dm_obj, other[i], A_BE, other[i], 0);
+        }
     } else if (is("no_hfp") || is("hfp_error") || is("hfp_disconnected")) {
         if (is("hfp_error"))
             connected(A, 1, 2, 0);
@@ -184,6 +195,14 @@ int main(int argc, char **argv) {
         wcp_connect(&dm_obj, 0x400, A_BE, 0x400, 0);
         connected(A, 0, 1, 1);
         for (i = 0; i < 40; i++)
+            tick(800);
+    } else if (is("echo_detection")) {
+        static const uint8_t detection[6] = {0xff, 0x55, 0x02, 0x00, 0xee, 0x10};
+        connected(A, 0, 2, 0);
+        wcp_connect(&dm_obj, 0x400, A_BE, 0x400, 0);
+        connected(A, 0, 1, 0);
+        rx(detection, sizeof(detection));
+        for (i = 0; i < 5; i++)
             tick(800);
     } else if (is("disconnect_idle")) {
         connected(A, 0, 2, 0);

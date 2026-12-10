@@ -72,16 +72,16 @@ def bl_target(word: int, address: int) -> int:
 def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
            ie_config: Path | None = None) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
-    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
+    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5")
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
     profile_path = PROFILE_ADFE if record["mode"] == "adfe" else \
                    PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
                    PROFILE_WMM if record["mode"] == "wmm" else \
-                   PROFILE_V4 if record["mode"] == "probe-v4" else PROFILE_V3 if record["mode"] == "probe-v3" else \
+                   PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5") else PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
     hook_names = HOOK_NAMES_ADFE if record["mode"] == "adfe" else HOOK_NAMES_WMM if record["mode"] == "wmm" else \
-                 HOOK_NAMES_V4 if record["mode"] == "probe-v4" else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
+                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -205,25 +205,53 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
     stock_refs = {word for word in words if lowest <= word < base}
     require(stock_refs <= set(functions),
             f"absolute references outside profile: {sorted(stock_refs - set(functions))[:3]}")
-    if record["mode"] == "probe-v4":
+    if record["mode"] in ("probe-v4", "probe-v5"):
         source = SOURCE_BT.read_bytes()
         require(hashlib.sha256(source).hexdigest() == record["source_sha256"],
-                "V4 source differs from the build record")
+                "V4/V5 source differs from the build record")
         require({hook["at"] for hook in record["hooks"]} ==
                 {"0x15db50", "0x15db78", "0x1679d4", "0x167de0"} and
                 {hook["runtime"] for hook in record["hooks"]} ==
                 {"wcp_disconnect", "wcp_connect", "wcp_rx", "waa_wa_entry"},
-                "V4 needs exactly the registration, receive, disconnect, and connect hooks")
+                "V4/V5 needs exactly the registration, receive, disconnect, and connect hooks")
         require("wcp_connect" in symbols and "uuid_cb" not in symbols and
                 "send_uuid_set" not in symbols and b"UUID set request" not in extension,
-                "V4 must use outgoing SPP without changing the local UUID")
+                "V4/V5 must use outgoing SPP without changing the local UUID")
         require(b"#define OUT_MAX 3u" in source and b"#define OUT_GAP_MS 20000u" in source and
                 b"((connect_fn)WA_CONNECT_DEVICE)(device_manager, r1, address, function, instance);" in source and
-                b"((connect_fn)WA_CONNECT_DEVICE)(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);" in source and
                 b"g_hfp_up" in source and b"same_as_hfp(address)" in source,
-                "V4 outgoing SPP gate differs from the reviewed bounded source")
+                "V4/V5 outgoing SPP gate differs from the reviewed bounded source")
         require(b"0x6205" not in extension and b"WCP_SPP_UUID_SET_REQ" not in extension,
-                "V4 unexpectedly registers the old UUID command")
+                "V4/V5 unexpectedly registers the old UUID command")
+        if record["mode"] == "probe-v4":
+            require(b"((connect_fn)WA_CONNECT_DEVICE)(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);" in source,
+                    "V4 source lacks the second outgoing SPP request")
+        else:
+            require(b"#define FUNCTION_MSG 0x400u" in source and
+                    b"function == FUNCTION_MSG" in source and b"r1 = FUNCTION_SPP;" in source and
+                    b"function = FUNCTION_SPP;" in source and b"instance = 0;" in source,
+                    "V5 source lacks the bounded message-to-SPP substitution")
+            start = symbols["wcp_connect"]
+            end = min((value for value in symbols.values() if value > start),
+                      default=base + len(extension))
+            body = list(md.disasm(extension[start - base:end - base], start))
+            require(any(ins.mnemonic == "cmp" and len(ins.operands) == 2 and
+                        ins.operands[1].type == capstone.arm.ARM_OP_IMM and
+                        ins.operands[1].imm == 0x400 for ins in body),
+                    "V5 connect hook lacks the message-profile comparison")
+            loads = [(index, ins.operands[0].reg) for index, ins in enumerate(body)
+                     if ins.mnemonic == "movw" and len(ins.operands) == 2 and
+                     ins.operands[1].type == capstone.arm.ARM_OP_IMM and
+                     ins.operands[1].imm == 0xBE28]
+            require(len(loads) == 1, "V5 connect hook must load ConnectDevice once")
+            index, register = loads[0]
+            require(any(ins.mnemonic == "movt" and len(ins.operands) == 2 and
+                        ins.operands[0].reg == register and
+                        ins.operands[1].type == capstone.arm.ARM_OP_IMM and
+                        ins.operands[1].imm == 0x15 for ins in body[index + 1:index + 5]) and
+                    any(ins.mnemonic == "blx" and len(ins.operands) == 1 and
+                        ins.operands[0].reg == register for ins in body[index + 1:index + 8]),
+                    "V5 connect hook lacks one call to the recorded stock function")
     if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe"):
         mode = record["mode"]
         require(module_image is not None, f"--module-image is required for {mode} verification")
