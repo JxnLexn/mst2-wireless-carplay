@@ -28,8 +28,9 @@ SOURCE_WMM = Path(__file__).with_name("wcp_wmm.c")
 SOURCE_ADF = Path(__file__).with_name("wcp_adf.c")
 SOURCE_ADF2 = Path(__file__).with_name("wcp_adf2.c")
 SOURCE_ADFW = Path(__file__).with_name("wcp_adfw.c")
+SOURCE_ADFT = Path(__file__).with_name("wcp_adft.c")
 UPSTREAM_COMMIT = "80e9e0cb7dd387e2fb97b7f142c7b941430209ff"
-MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "restore": 2, "wmm": 3, "adf": 4, "adf2": 5, "adfw": 6}
+MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "restore": 2, "wmm": 3, "adf": 4, "adf2": 5, "adfw": 6, "adft": 7}
 HOOKS_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOKS_V2 = {**HOOKS_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 HOOKS_WMM = {"WA_MEMCPY": "wcp_ap_edca"}
@@ -43,6 +44,7 @@ ADF2_WINDOWS = (("ADF2_EXP_DISP", 0x1838F1B8, 64),
                 ("ADF2_EXP_HIP", 0x1839C418, 64))
 ADFW_WINDOWS = (("ADFW_EXP_DISP", 0x1838F1B8, 64),
                 ("ADFW_EXP_TAB", 0x183A342C, 124))
+ADFT_WINDOWS = (("ADFT_EXP_DISP", 0x1838F1B8, 64),)
 
 
 def sha256(data: bytes) -> str:
@@ -125,13 +127,16 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
     target_dir = output / mode
     target_dir.mkdir(mode=0o700)
     write_header(binding_data, target_dir / "profile_generated.h")
-    source = SOURCE_ADFW if mode == "adfw" else SOURCE_ADF2 if mode == "adf2" else SOURCE_ADF if mode == "adf" else \
+    source = SOURCE_ADFT if mode == "adft" else SOURCE_ADFW if mode == "adfw" else \
+             SOURCE_ADF2 if mode == "adf2" else SOURCE_ADF if mode == "adf" else \
              SOURCE_WMM if mode == "wmm" else SOURCE_BT
     expected_hash = write_adf_expected(module_image, target_dir / "adf_expected.h") if mode == "adf" else \
                     write_adf_expected(module_image, target_dir / "adf2_expected.h", ADF2_WINDOWS,
                                        "WCP_ADF2_EXPECTED_H") if mode == "adf2" else \
                     write_adf_expected(module_image, target_dir / "adfw_expected.h", ADFW_WINDOWS,
-                                       "WCP_ADFW_EXPECTED_H") if mode == "adfw" else None
+                                       "WCP_ADFW_EXPECTED_H") if mode == "adfw" else \
+                    write_adf_expected(module_image, target_dir / "adft_expected.h", ADFT_WINDOWS,
+                                       "WCP_ADFT_EXPECTED_H") if mode == "adft" else None
     obj = target_dir / "wcp_bt.o"
     linked = target_dir / "wcp_bt.elf"
     flags = ["-target", "armv7-none-eabi", "-marm", "-mcpu=cortex-a9",
@@ -162,7 +167,7 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
         "compiler": subprocess.check_output([clang, "--version"], text=True).splitlines()[0],
         "upstream_commit": UPSTREAM_COMMIT,
     }
-    if mode in ("adf", "adf2", "adfw"):
+    if mode in ("adf", "adf2", "adfw", "adft"):
         record["module_image_sha256"] = MODULE_SHA
         record["expected_header_sha256"] = expected_hash
     (target_dir / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -176,7 +181,7 @@ def main() -> int:
     parser.add_argument("--upstream", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--mode", choices=(*MODES, "both", "all"), default="both")
-    parser.add_argument("--module-image", type=Path, help="exact UGZZF X101A_D408 image, needed for adf/adf2/adfw")
+    parser.add_argument("--module-image", type=Path, help="exact UGZZF X101A_D408 image, needed for adf/adf2/adfw/adft")
     parser.add_argument("--clang", default=shutil.which("clang", path="/opt/homebrew/opt/llvm/bin") or "clang")
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -184,20 +189,20 @@ def main() -> int:
         parser.error("--output must be outside this repository")
     if output.exists():
         parser.error("--output already exists; choose a new private directory")
-    if args.mode in ("adf", "adf2", "adfw") and args.module_image is None:
-        parser.error("--module-image is required for --mode adf/adf2/adfw")
+    if args.mode in ("adf", "adf2", "adfw", "adft") and args.module_image is None:
+        parser.error("--module-image is required for --mode adf/adf2/adfw/adft")
     try:
         Image, arm_bl_decode, patch_image, link = upstream_modules(args.upstream.resolve())
         raw = args.binary.read_bytes()
-        module_image = args.module_image.read_bytes() if args.mode in ("adf", "adf2", "adfw") else None
+        module_image = args.module_image.read_bytes() if args.mode in ("adf", "adf2", "adfw", "adft") else None
         if module_image is not None and (len(module_image) != 3751536 or sha256(module_image) != MODULE_SHA):
             raise ValueError("module image does not match UGZZF X101A_D408")
         os.umask(0o077)
         output.mkdir(mode=0o700, parents=True)
         modes = ("probe", "restore") if args.mode == "both" else \
-                tuple(mode for mode in MODES if mode not in ("adf", "adf2", "adfw")) if args.mode == "all" else (args.mode,)
+                tuple(mode for mode in MODES if mode not in ("adf", "adf2", "adfw", "adft")) if args.mode == "all" else (args.mode,)
         for mode in modes:
-            profile_path = PROFILE_ADF if mode in ("adf", "adf2", "adfw") else \
+            profile_path = PROFILE_ADF if mode in ("adf", "adf2", "adfw", "adft") else \
                            PROFILE_WMM if mode == "wmm" else \
                            PROFILE_V3 if mode == "probe-v3" else \
                            PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
