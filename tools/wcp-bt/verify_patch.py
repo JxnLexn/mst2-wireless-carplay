@@ -20,6 +20,7 @@ PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
 PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
 PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
 PROFILE_V4 = ROOT / "tools/profiles/p0254t-wa-v4.json"
+PROFILE_V7A = ROOT / "tools/profiles/p0254t-wa-v7a.json"
 PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
 PROFILE_ADF = ROOT / "tools/profiles/p0254t-wa-adf0.json"
 PROFILE_ADFE = ROOT / "tools/profiles/p0254t-wa-adfe.json"
@@ -30,6 +31,7 @@ SOURCE_ADFT = ROOT / "tools/wcp-bt/wcp_adft.c"
 SOURCE_ADFC = ROOT / "tools/wcp-bt/wcp_adfc.c"
 SOURCE_ADFE = ROOT / "tools/wcp-bt/wcp_adfe.c"
 SOURCE_BT = ROOT / "tools/wcp-bt/wcp_bt.c"
+SOURCE_V7A = ROOT / "tools/wcp-bt/wcp_bt_v7a.c"
 MODULE_SHA = "4a9c8bbdc61763fc3080368ed093ace13378f85da63f4f3ddb08c93d8a009933"
 MODULE_BASE = 0x18010000
 ADF_WINDOWS = (("ADF_EXP_1", 0x18010118, 16), ("ADF_EXP_2", 0x183718D8, 64),
@@ -72,16 +74,16 @@ def bl_target(word: int, address: int) -> int:
 def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
            ie_config: Path | None = None) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
-    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
+    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a")
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
     profile_path = PROFILE_ADFE if record["mode"] == "adfe" else \
                    PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
                    PROFILE_WMM if record["mode"] == "wmm" else \
-                   PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if record["mode"] == "probe-v3" else \
+                   PROFILE_V7A if record["mode"] == "probe-v7a" else PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
     hook_names = HOOK_NAMES_ADFE if record["mode"] == "adfe" else HOOK_NAMES_WMM if record["mode"] == "wmm" else \
-                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
+                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6", "probe-v7a") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -263,6 +265,31 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
                     b"data[6] != SYN_PSN" in source and b"g_pending = PEND_ACK;" in source and
                     b"g_ack[6] = data[5];" in source,
                     "V6 staged ACK path differs from the reviewed source")
+    if record["mode"] == "probe-v7a":
+        source = SOURCE_V7A.read_bytes()
+        require(hashlib.sha256(source).hexdigest() == record["source_sha256"],
+                "V7a source differs from the build record")
+        require({hook["at"] for hook in record["hooks"]} ==
+                {"0x15db50", "0x15db78", "0x1679d4", "0x167de0"},
+                "V7a requires exactly four reviewed hook sites")
+        require(b"/tsd/etc/sal/carplay/iap2.cfg" in extension and
+                b"#define CFG_READ_MAX 65536u" in source and
+                b"((open_fn)WA_OPEN)(CFG_PATH, 0 )" in source and
+                b"((read_fn)WA_READ)" in source and
+                b"((close_fn)WA_CLOSE)" in source,
+                "V7a installed-configuration read path changed")
+        require(b"#define OUT_MAX 3u" in source and
+                b"#define MAX_SENDS 40u" in source and
+                b"#define DATA_TRIES 3u" in source and
+                b"#define ID_MAX 2u" in source and
+                b"#define RX_MAX 1024u" in source and
+                b"#define CFG_PATH" in source,
+                "V7a probe limits changed")
+        require(b"IdentificationAccepted (0x1D02)" in extension and
+                b"RequestAuthenticationCertificate (0xAA00)" in extension and
+                b"V7a sends no certificate" in extension and
+                b"WCP_SPP_UUID_SET_REQ" not in extension,
+                "V7a observation boundary or UUID behavior changed")
     if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe"):
         mode = record["mode"]
         require(module_image is not None, f"--module-image is required for {mode} verification")

@@ -14,7 +14,7 @@ The binary and any device logs stay outside this repository. A different firmwar
 
 ## Phase B2: offline Bluetooth prototype
 
-`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants, the three-hook C2 `probe-v2` and `probe-v3` variants, and the four-hook V4–V6 `probe-v4`, `probe-v5`, and `probe-v6` variants. The public source reconstructs the documented B2, C2 v2/v3, and V4–V6 behavior from retained prototypes; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
+`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants, the three-hook C2 `probe-v2` and `probe-v3` variants, and the four-hook V4–V6 `probe-v4`, `probe-v5`, and `probe-v6` variants. V7a has its own source, `wcp-bt/wcp_bt_v7a.c`. The public source reconstructs the documented B2, C2 v2/v3, V4–V6, and V7a behavior from retained prototypes; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
 
 The tested offline environment used Python with `pyelftools 0.32` and `capstone 5.0.3`, plus LLVM clang 23.1.7. Supply your own exact P0254 executable and a checkout of the pinned upstream commit. Choose a private output directory outside this repository:
 
@@ -35,6 +35,23 @@ python3 tools/wcp-bt/verify_patch.py \
 The builder creates output files with owner-only permissions and refuses an output directory inside the repository. The output contains proprietary executable bytes. The source and tools perform offline preparation and verification; the [B2 report](../docs/experiments/phase-b/b2-bluetooth-prototype.md) records the historical and reconstructed results separately. The C source retains the upstream attribution and MIT notice for adapted portions; original additions follow the repository license.
 
 For the [C2 v2 experiment](../docs/experiments/phase-c/c2-v2-preserve-spp.md), choose `--mode probe-v2`; for [C2 v3](../docs/experiments/phase-c/c2-v3-retry-and-trace.md), choose `--mode probe-v3`. Verify the resulting directory with `verify_patch.py`. `--mode all` builds `probe`, `probe-v2`, `probe-v3`, and `restore` in separate directories. The v2 and v3 builds use their own P0254 profiles: [v2](profiles/p0254t-wa-c2v2.json) and [v3](profiles/p0254t-wa-c2v3.json). The earlier variants continue to use the B1 profile. The v3 profile verifies the `ftime` import used for bounded retries. To prepare an offline Phase C file set with v3, supply a build output containing both `probe-v3` and `restore` and pass `--probe-mode probe-v3` to `make_install.py`.
+
+## Phase V7a: Bluetooth iAP2 identification
+
+[`wcp-bt/wcp_bt_v7a.c`](wcp-bt/wcp_bt_v7a.c) reads selected fields from the installed `iap2.cfg` at runtime, constructs `IdentificationInformation` (`0x1D01`) for the active Bluetooth link, and observes `IdentificationAccepted` (`0x1D02`) or a rejection. It acknowledges a later certificate request (`0xAA00`) without providing a certificate. No vehicle address, Wi-Fi password, or MFi material is embedded in the public source. The offline host uses synthetic configuration values and independently decodes the emitted TLVs.
+
+```sh
+python3 tools/wcp-bt/test_bt7a.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7a-build --mode probe-v7a
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7a-build/probe-v7a
+```
+
+The [V7a preparation report](../docs/experiments/phase-c/v7a-offline-preparation.md) distinguishes the reconstructed offline build from the historical vehicle artifact. For an inactive Phase C file set, include a separately built `restore` artifact and select `--probe-mode probe-v7a` in `make_install.py`. Building and verifying files offline does not arm a probe or change a vehicle.
 
 ## Phase C0–C1: inactive start gate
 

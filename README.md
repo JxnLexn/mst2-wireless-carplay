@@ -73,6 +73,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V6 V2: iAP2 link and identification request](docs/experiments/phase-c/v6-v2-vehicle-result.md) — confirm the link and observe `StartIdentification`, 23 November 2026.
 - [Phase V6 V3: return to stock](docs/experiments/phase-c/v6-v3-return.md) — confirm the original adapter after a button restart, 23 November 2026.
 - [Phase V7: Bluetooth identification plan](docs/experiments/phase-c/v7-identification-plan.md) — define the V7a identification test and the separate V7b MFi authentication gate, 23 November 2026.
+- [Phase V7a: offline identification probe](docs/experiments/phase-c/v7a-offline-preparation.md) — build and verify a bounded `0x1D01` response over the Bluetooth iAP2 link, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
