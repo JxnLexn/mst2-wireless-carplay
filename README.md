@@ -85,6 +85,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7b-1b V0–V1: inactive staging](docs/experiments/phase-c/v7b1b-v0-v1-staging.md) — confirm the original adapter and stage the comparison probe, 23 November 2026.
 - [Phase V7b-1b V2a: 50 kHz comparison](docs/experiments/phase-c/v7b1b-v2a-speed-result.md) — observe `EIO` at both bus speeds without a USB device, 23 November 2026.
 - [Phase V7b-1b V2b: same-boot USB control](docs/experiments/phase-c/v7b1b-v2b-usb-control.md) — confirm successful USB authentication while the later Bluetooth-side probe still returns `EIO`, 23 November 2026.
+- [Phase V7b-1b V3: return to stock](docs/experiments/phase-c/v7b1b-v3-return.md) — confirm the original adapter selected after the comparison boot, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
