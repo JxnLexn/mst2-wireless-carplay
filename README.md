@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames. V4 found that the radio module rejected an outgoing SPP request while another connection request was pending.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4–V5, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames. V5 established a two-way Bluetooth iAP entry path to the iPhone's RFCOMM channel 1.
 
 ## Safety
 
@@ -64,6 +64,10 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase C2c: iPhone HCI preflight](docs/experiments/phase-c/c2c-iphone-hci-preflight.md) — check that a private diagnostic capture contains RFCOMM data under the stock adapter, 23 November 2026.
 - [Phase V4 V0–V1: inactive staging](docs/experiments/phase-c/v4-v0-v1-staging.md) — check stock state and stage the V4 copy, 23 November 2026.
 - [Phase V4 V2: module busy response](docs/experiments/phase-c/v4-v2-result-and-return.md) — observe three rejected outgoing SPP requests and the later stock state, 23 November 2026.
+- [Phase V5: outgoing SPP substitution](docs/experiments/phase-c/v5-offline-preparation.md) — replace one message-profile request with a bounded SPP request, 23 November 2026.
+- [Phase V5 V0–V1: inactive staging](docs/experiments/phase-c/v5-v0-v1-staging.md) — confirm the stock adapter and stage the V5 copy, 23 November 2026.
+- [Phase V5 V2: Wireless iAP response](docs/experiments/phase-c/v5-v2-vehicle-result.md) — open RFCOMM channel 1 and receive the iPhone's iAP2 detection response twice, 23 November 2026.
+- [Phase V5 V3: return to stock](docs/experiments/phase-c/v5-v3-return.md) — confirm the original adapter selected at the later V6 preflight, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
