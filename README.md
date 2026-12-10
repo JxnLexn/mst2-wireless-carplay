@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, and Phase O0–O2 offline analysis.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, and Phase O0–O4 offline analysis.
 
 ## Safety
 
@@ -45,6 +45,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase O0: volatile Apple IE test plan](docs/experiments/phase-o/o0-volatile-ie-plan.md) — define the experiment, evidence limits, and offline gates before further vehicle tests, 20 November 2026.
 - [Phase O1: AP template construction](docs/experiments/phase-o/o1-ap-template-path.md) — trace beacon and probe-response construction to the router message, 20 November 2026.
 - [Phase O2: router entry candidate](docs/experiments/phase-o/o2-router-entry.md) — identify a single-word `HipReq` table entry for a potential volatile hook, 20 November 2026.
+- [Phase O3–O4: RAM and cache constraints](docs/experiments/phase-o/o3-o4-memory-and-cache.md) — map a candidate RAM window and derive cache-aware access rules, 20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
