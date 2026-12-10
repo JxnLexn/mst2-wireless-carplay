@@ -22,6 +22,7 @@ probe) bin=$base/wa.probe ;;
 restore) bin=$base/wa.restore ;;
 wmm) bin=$base/wa.wmm ;;
 adf) bin=$base/wa.adf ;;
+adf2) bin=$base/wa.adf2 ;;
 *) bin= ;;
 esac
 if [ -n "$bin" ] && [ -f "$bin" ] && [ -x "$bin" ] && [ ! -L "$bin" ]; then

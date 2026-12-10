@@ -1,0 +1,32 @@
+/* Host replacement for hif.h used by the E0 adf2 simulator.
+ * Macros call the simulator instead of fixed wireless-adapter addresses. */
+#ifndef WCP_TEST_HIF_H
+#define WCP_TEST_HIF_H
+#include <stdint.h>
+#include <stddef.h>
+
+void test_register_cmd(void *hl, uint32_t opcode, int kind, int group, const char *schema);
+void test_update_cmd(void *hl, uint32_t opcode, int kind, const char *name, const char *fmt, int ms);
+void test_register_handler(void *hl, uint32_t opcode, void *func);
+void test_queue(void *hl, uint32_t code, uint32_t count, const void *params, char flag);
+void test_log(void *obj, int level, const char *fmt, ...);
+int test_ftime(void *t);
+uint16_t *test_parse(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag);
+
+#define RegisterCmd test_register_cmd
+#define UpdateCmd test_update_cmd
+#define RegisterHandler test_register_handler
+#define BuildAndQueueMessage test_queue
+#define Log test_log
+#define WAA_LOG_LEVEL 1
+#define WA_FTIME ((uintptr_t)&test_ftime)
+#define WA_PARSE ((uintptr_t)&test_parse)
+#define WA_ASIP_PREFIX 0
+#define HL_OF(handler) (*(void **)(handler))
+
+struct hif_param {
+    const void *ptr;
+    uint16_t size;
+    uint16_t pad;
+};
+#endif

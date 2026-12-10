@@ -8,7 +8,7 @@ mkdir -p "$box/var" "$box/bin"
 sed -e "s#/tsd/var/wcp-bt#$box/var#g" \
     -e "s#/tsd/bin/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main#$box/bin/stock#" \
     "$source_file" >"$box/run.sh"
-for name in stock probe restore wmm adf; do
+for name in stock probe restore wmm adf adf2; do
     case "$name" in
     stock) target=$box/bin/stock ;;
     *) target=$box/var/wa.$name ;;
@@ -43,6 +43,9 @@ test_case "next start after wmm selects stock" "stock -control=x" gone
 echo adf >"$box/var/armed"
 test_case "adf permit is consumed" "adf -control=x" gone
 test_case "next start after adf selects stock" "stock -control=x" gone
+echo adf2 >"$box/var/armed"
+test_case "adf2 permit is consumed" "adf2 -control=x" gone
+test_case "next start after adf2 selects stock" "stock -control=x" gone
 echo unknown >"$box/var/armed"
 test_case "unknown permit selects stock" "stock -control=x" gone
 echo probe >"$box/var/armed"
@@ -75,7 +78,7 @@ else
     echo "FAIL: dry run with stock"
     fail=1
 fi
-expected=$(printf 'probe\nrestore\nwmm\nadf')
+expected=$(printf 'probe\nrestore\nwmm\nadf\nadf2')
 if [ "$(cat "$box/var/started")" = "$expected" ]; then
     echo "ok: only selected copies enter start log"
 else

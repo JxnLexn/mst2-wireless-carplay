@@ -118,6 +118,27 @@ python3 tools/wcp-bt/verify_patch.py \
 
 `--mode all` continues to build the earlier B2/C2/W variants; `adf` is selected explicitly because it needs the separate module image. The offline installation file-set tool accepts `--include-adf` when the selected probe, restore, and ADF artifacts are present in its build-output directory. The gate's `adf` selection is covered by the dummy-executable host test. Raw memory responses and build artifacts stay private.
 
+## Phase E0: three-round L2 read probe
+
+[`wcp-bt/wcp_adf2.c`](wcp-bt/wcp_adf2.c) extends the read-only `adf0` probe to 25 planned windows. It checks the cached dispatcher and its uncached alias first, compares the router table and `HipReq` handler with image-derived bytes, and samples 20 candidate RAM windows in three rounds. The public source contains no expected OEM bytes; `build.py` creates `adf2_expected.h` inside a fresh private output directory. Its two-hook profile is the same [P0254 read profile](profiles/p0254t-wa-adf0.json) used in D0.
+
+```sh
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-e0-build --mode adf2
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --artifact-dir /path/to/new-private-e0-build/adf2
+python3 tools/wcp-bt/test_adf2.py \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --artifact-dir /path/to/new-private-e0-build/adf2
+```
+
+The host test prints only pass/fail case names. The simulated module and probe exchange image-derived bytes internally, and the patched binary and generated header remain private. The offline file-set builder accepts `--include-adf2` when its build-output directory contains the selected probe and restore artifacts plus an `adf2` artifact. The one-boot gate recognizes `adf2`, then selects the stock executable on its next start. Building files and running the host test do not change a vehicle. See the [E0 preparation report](../docs/experiments/phase-e/e0-read-probe-preparation.md) for the read list and evidence boundary.
+
 ## Phase O1: offline module image inspection
 
 [`re/ugzzf_sh.py`](re/ugzzf_sh.py) is the SH-2A inspection helper used during the historical UGZZF analysis. It accepts a **user-supplied raw image** loaded at `0x18010000`, uses Capstone 5 for disassembly, and prints results locally. Its `dis` and `refs` modes helped trace the AP frame path; `fsm`, `fsms`, and `hif` inspect CSR tables. It does not retrieve firmware or contact the vehicle.
