@@ -47,11 +47,12 @@ def cpu_config(original: bytes) -> bytes:
 
 
 def artifacts(build_output: Path, probe_mode: str, include_wmm: bool, include_adf: bool,
-              include_adf2: bool = False) -> dict[str, bytes]:
+              include_adf2: bool = False, include_adfw: bool = False) -> dict[str, bytes]:
     expected_input = json.loads(PROFILE.read_text(encoding="utf-8"))["wa"]["sha256"]
     result = {}
     modes = (probe_mode, "restore") + (("wmm",) if include_wmm else ()) + \
-            (("adf",) if include_adf else ()) + (("adf2",) if include_adf2 else ())
+            (("adf",) if include_adf else ()) + (("adf2",) if include_adf2 else ()) + \
+            (("adfw",) if include_adfw else ())
     for mode in modes:
         folder = build_output / mode
         record = json.loads((folder / "build.json").read_text(encoding="utf-8"))
@@ -71,6 +72,7 @@ def main() -> int:
     parser.add_argument("--include-wmm", action="store_true", help="include the Phase W AP probe")
     parser.add_argument("--include-adf", action="store_true", help="include the read-only Phase D probe")
     parser.add_argument("--include-adf2", action="store_true", help="include the read-only Phase E0 probe")
+    parser.add_argument("--include-adfw", action="store_true", help="include the bounded Phase E1 write probe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
@@ -84,7 +86,7 @@ def main() -> int:
         if not files["run.sh"].startswith(b"#!/bin/sh\n") or b"\r" in files["run.sh"]:
             raise ValueError("invalid run.sh template")
         files.update(artifacts(args.build_output, args.probe_mode, args.include_wmm,
-                               args.include_adf, args.include_adf2))
+                               args.include_adf, args.include_adf2, args.include_adfw))
         os.umask(0o077)
         output.mkdir(mode=0o700, parents=True)
         for name, data in files.items():

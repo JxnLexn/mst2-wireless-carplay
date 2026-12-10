@@ -139,6 +139,27 @@ python3 tools/wcp-bt/test_adf2.py \
 
 The host test prints only pass/fail case names. The simulated module and probe exchange image-derived bytes internally, and the patched binary and generated header remain private. The offline file-set builder accepts `--include-adf2` when its build-output directory contains the selected probe and restore artifacts plus an `adf2` artifact. The one-boot gate recognizes `adf2`, then selects the stock executable on its next start. Building files and running the host test do not change a vehicle. See the [E0 preparation report](../docs/experiments/phase-e/e0-read-probe-preparation.md) for the read list and evidence boundary.
 
+## Phase E1: bounded write-and-restore probe
+
+[`wcp-bt/wcp_adfw.c`](wcp-bt/wcp_adfw.c) is the historical E1 logic reconstructed with English logs. It reads a fixed 256-byte candidate window, writes only its first aligned word through `0x3c126000`, verifies the entire window after each write, and restores the original word on the successful path. The only write command is `adf4`; `adf0` performs the reads. The build uses the same [P0254 read profile](profiles/p0254t-wa-adf0.json) and generates `adfw_expected.h` exclusively in a new private output directory.
+
+```sh
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-e1-build --mode adfw
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --artifact-dir /path/to/new-private-e1-build/adfw
+python3 tools/wcp-bt/test_adfw.py \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --artifact-dir /path/to/new-private-e1-build/adfw
+```
+
+The host test prints only case results; the full simulator output and patched executable stay private. The file-set builder accepts `--include-adfw` when its input contains the selected probe and restore artifacts plus an `adfw` artifact. The start gate recognizes `adfw` for one boot. Building and simulating these files do not change a vehicle. A failure during a live run could leave a test pattern in module RAM; E1 had not yet established whether restarting the MIB resets that RAM. The [E1 preparation report](../docs/experiments/phase-e/e1-write-probe-preparation.md) records the historical stage and its limits.
+
 ## Phase O1: offline module image inspection
 
 [`re/ugzzf_sh.py`](re/ugzzf_sh.py) is the SH-2A inspection helper used during the historical UGZZF analysis. It accepts a **user-supplied raw image** loaded at `0x18010000`, uses Capstone 5 for disassembly, and prints results locally. Its `dis` and `refs` modes helped trace the AP frame path; `fsm`, `fsms`, and `hif` inspect CSR tables. It does not retrieve firmware or contact the vehicle.

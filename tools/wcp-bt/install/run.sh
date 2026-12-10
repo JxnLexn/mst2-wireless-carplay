@@ -23,6 +23,7 @@ restore) bin=$base/wa.restore ;;
 wmm) bin=$base/wa.wmm ;;
 adf) bin=$base/wa.adf ;;
 adf2) bin=$base/wa.adf2 ;;
+adfw) bin=$base/wa.adfw ;;
 *) bin= ;;
 esac
 if [ -n "$bin" ] && [ -f "$bin" ] && [ -x "$bin" ] && [ ! -L "$bin" ]; then
