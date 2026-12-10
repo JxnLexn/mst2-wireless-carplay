@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, and E0 probe preparation.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, and the E0 read-only vehicle test.
 
 ## Safety
 
@@ -47,6 +47,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase O2: router entry candidate](docs/experiments/phase-o/o2-router-entry.md) — identify a single-word `HipReq` table entry for a potential volatile hook, 20 November 2026.
 - [Phase O3–O4: RAM and cache constraints](docs/experiments/phase-o/o3-o4-memory-and-cache.md) — map a candidate RAM window and derive cache-aware access rules, 20 November 2026.
 - [Phase E0 preparation: three-round read probe](docs/experiments/phase-e/e0-read-probe-preparation.md) — prepare the bounded L2 read list and its one-boot selection path, 20 November 2026.
+- [Phase E0c–E0d: read result and return to stock](docs/experiments/phase-e/e0-vehicle-result.md) — confirm the cached/uncached mirror and router table, observe candidate RAM stability, then restart into the original adapter, 20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
