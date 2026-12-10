@@ -208,6 +208,39 @@ The host test prints only case results. Its simulator data and patched executabl
 
 The [E2 preparation report](../docs/experiments/phase-e/e2-offline-preparation.md) and [vehicle result](../docs/experiments/phase-e/e2c-e2d-result.md) separate the historical private run from this public offline reconstruction. E2 stores code without routing a message to it, so it does not demonstrate a changed beacon.
 
+## Phase E3: volatile AP-template entry and aggregate IE count
+
+[`wcp-bt/wcp_adfe.c`](wcp-bt/wcp_adfe.c) extends E2 with one AP-start hook. It queues a fixed one-word router entry change only after the 672-byte pre-handler has been written and read back. The module image supplies the expected dispatcher and stock table bytes; the private IE JSON supplies the device-specific element. The separate [E3 profile](profiles/p0254t-wa-adfe.json) pins three hooks and the `ftime` and `memcpy` imports. The generated `adfe_expected.h`, patched executable, IE fields, and raw logs stay in a private directory outside the repository.
+
+```sh
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --ie-config /path/to/private-ie-config.json \
+  --output /path/to/new-private-e3-build --mode adfe
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --ie-config /path/to/private-ie-config.json \
+  --artifact-dir /path/to/new-private-e3-build/adfe
+/path/to/python-with-capstone tools/wcp-bt/test_adfe.py \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --ie-config /path/to/private-ie-config.json \
+  --artifact-dir /path/to/new-private-e3-build/adfe
+```
+
+The structural verifier checks the fixed entry and restoration values, expected table and code bytes, three hook sites, and the six live-check times. The host simulator runs 32 checks. `make_install.py --include-adfe` accepts an offline build-output directory containing the selected probe and restore copies plus `adfe`; `run.sh` recognizes `adfe` for one boot. Building and simulating these files does not access a vehicle.
+
+[`wlan_ie_counts.py`](wlan_ie_counts.py) reads a **private** radiotap pcap or pcapng capture and prints aggregate counts for one supplied BSSID. It prints no SSID, BSSID, payload, or filename. The BSSID argument stays in the local command line and must be obtained from a capture the user is authorized to inspect. The tool does not write output files. Its synthetic parser check is `python3 tools/test_wlan_ie_counts.py`.
+
+```sh
+python3 tools/wlan_ie_counts.py /path/to/private-monitor-capture.pcap \
+  --bssid 02:11:22:33:44:55
+```
+
+The address above is synthetic. The historical iPhone watcher is not included: it contains device-specific access assumptions and private capture behavior. The [E3 outcome](../docs/experiments/phase-e/e3c-e3d-result.md) records its observed results separately from the published offline reconstruction.
+
 ## Phase O1: offline module image inspection
 
 [`re/ugzzf_sh.py`](re/ugzzf_sh.py) is the SH-2A inspection helper used during the historical UGZZF analysis. It accepts a **user-supplied raw image** loaded at `0x18010000`, uses Capstone 5 for disassembly, and prints results locally. Its `dis` and `refs` modes helped trace the AP frame path; `fsm`, `fsms`, and `hif` inspect CSR tables. It does not retrieve firmware or contact the vehicle.

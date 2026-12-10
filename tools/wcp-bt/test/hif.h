@@ -12,6 +12,7 @@ void test_queue(void *hl, uint32_t code, uint32_t count, const void *params, cha
 void test_log(void *obj, int level, const char *fmt, ...);
 int test_ftime(void *t);
 uint16_t *test_parse(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag);
+void *test_memcpy(void *dst, const void *src, uint32_t n);
 
 #define RegisterCmd test_register_cmd
 #define UpdateCmd test_update_cmd

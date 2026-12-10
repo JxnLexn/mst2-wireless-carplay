@@ -26,6 +26,7 @@ adf2) bin=$base/wa.adf2 ;;
 adfw) bin=$base/wa.adfw ;;
 adft) bin=$base/wa.adft ;;
 adfc) bin=$base/wa.adfc ;;
+adfe) bin=$base/wa.adfe ;;
 *) bin= ;;
 esac
 if [ -n "$bin" ] && [ -f "$bin" ] && [ -x "$bin" ] && [ ! -L "$bin" ]; then

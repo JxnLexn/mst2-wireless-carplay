@@ -21,11 +21,13 @@ PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
 PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
 PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
 PROFILE_ADF = ROOT / "tools/profiles/p0254t-wa-adf0.json"
+PROFILE_ADFE = ROOT / "tools/profiles/p0254t-wa-adfe.json"
 SOURCE_ADF = ROOT / "tools/wcp-bt/wcp_adf.c"
 SOURCE_ADF2 = ROOT / "tools/wcp-bt/wcp_adf2.c"
 SOURCE_ADFW = ROOT / "tools/wcp-bt/wcp_adfw.c"
 SOURCE_ADFT = ROOT / "tools/wcp-bt/wcp_adft.c"
 SOURCE_ADFC = ROOT / "tools/wcp-bt/wcp_adfc.c"
+SOURCE_ADFE = ROOT / "tools/wcp-bt/wcp_adfe.c"
 MODULE_SHA = "4a9c8bbdc61763fc3080368ed093ace13378f85da63f4f3ddb08c93d8a009933"
 MODULE_BASE = 0x18010000
 ADF_WINDOWS = (("ADF_EXP_1", 0x18010118, 16), ("ADF_EXP_2", 0x183718D8, 64),
@@ -39,9 +41,12 @@ ADFW_WINDOWS = (("ADFW_EXP_DISP", 0x1838F1B8, 64),
 ADFT_WINDOWS = (("ADFT_EXP_DISP", 0x1838F1B8, 64),)
 ADFC_WINDOWS = (("ADFC_EXP_DISP", 0x1838F1B8, 64),
                 ("ADFC_EXP_TAB", 0x183A342C, 124))
+ADFE_WINDOWS = (("ADFE_EXP_DISP", 0x1838F1B8, 64),
+                ("ADFE_EXP_TAB", 0x183A342C, 124))
 HOOK_NAMES_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOK_NAMES_V2 = {**HOOK_NAMES_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 HOOK_NAMES_WMM = {"WA_MEMCPY": "wcp_ap_edca"}
+HOOK_NAMES_ADFE = {**HOOK_NAMES_V1, "WA_MEMCPY": "wcp_ap_hook"}
 
 
 class VerificationError(ValueError):
@@ -65,13 +70,14 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
            ie_config: Path | None = None) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
     extended = record["mode"] in ("probe-v2", "probe-v3")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc"), "unknown build mode")
-    profile_path = PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
+    profile_path = PROFILE_ADFE if record["mode"] == "adfe" else \
+                   PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
                    PROFILE_WMM if record["mode"] == "wmm" else \
                    PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
-    hook_names = HOOK_NAMES_WMM if record["mode"] == "wmm" else \
+    hook_names = HOOK_NAMES_ADFE if record["mode"] == "adfe" else HOOK_NAMES_WMM if record["mode"] == "wmm" else \
                  HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
@@ -157,7 +163,13 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
              for offset in range(0, len(extension) - 3, 4)}
     low: dict[int, int] = {}
     values: dict[int, int] = {}
+    branch_targets = {instruction.operands[0].imm for instruction in instructions
+                      if instruction.mnemonic.startswith("b") and instruction.operands and
+                      instruction.operands[0].type == capstone.arm.ARM_OP_IMM}
     for instruction in instructions:
+        if instruction.address in branch_targets:
+            low.clear()
+            values.clear()
         operands = instruction.operands
         if instruction.mnemonic in ("movw", "movt") and len(operands) == 2:
             register, immediate = operands[0].reg, operands[1].imm & 0xFFFF
@@ -181,26 +193,32 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
             for register in written:
                 low.pop(register, None)
                 values.pop(register, None)
+        if instruction.mnemonic in ("b", "bx") or \
+                (instruction.mnemonic in ("pop", "ldm") and "pc" in instruction.op_str):
+            low.clear()
+            values.clear()
     lowest = min(segment["p_vaddr"] for segment in old_segments
                  if segment["p_type"] == "PT_LOAD")
     stock_refs = {word for word in words if lowest <= word < base}
     require(stock_refs <= set(functions),
             f"absolute references outside profile: {sorted(stock_refs - set(functions))[:3]}")
-    if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc"):
+    if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe"):
         mode = record["mode"]
         require(module_image is not None, f"--module-image is required for {mode} verification")
         image = module_image.read_bytes()
         require(len(image) == 3751536 and hashlib.sha256(image).hexdigest() == MODULE_SHA,
                 "module image does not match UGZZF X101A_D408")
         require(record.get("module_image_sha256") == MODULE_SHA, "build record module hash mismatch")
-        header_bytes = (artifact_dir / ("adfc_expected.h" if mode == "adfc" else
+        header_bytes = (artifact_dir / ("adfe_expected.h" if mode == "adfe" else
+                                        "adfc_expected.h" if mode == "adfc" else
                                         "adft_expected.h" if mode == "adft" else
                                         "adfw_expected.h" if mode == "adfw" else
                                         "adf2_expected.h" if mode == "adf2" else "adf_expected.h")).read_bytes()
         require(hashlib.sha256(header_bytes).hexdigest() == record.get("expected_header_sha256"),
                 "expected-header hash mismatch")
         header = header_bytes.decode("ascii")
-        for name, address, length in (ADFC_WINDOWS if mode == "adfc" else
+        for name, address, length in (ADFE_WINDOWS if mode == "adfe" else
+                                      ADFC_WINDOWS if mode == "adfc" else
                                       ADFT_WINDOWS if mode == "adft" else
                                       ADFW_WINDOWS if mode == "adfw" else
                                       ADF2_WINDOWS if mode == "adf2" else ADF_WINDOWS):
@@ -211,14 +229,14 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
             expected = image[address - MODULE_BASE:address - MODULE_BASE + length]
             require(len(values) == length and values == expected, f"window {name} differs from image")
             require(values in extension, f"window {name} absent from extension")
-        source = (SOURCE_ADFC if mode == "adfc" else SOURCE_ADFT if mode == "adft" else SOURCE_ADFW if mode == "adfw" else
+        source = (SOURCE_ADFE if mode == "adfe" else SOURCE_ADFC if mode == "adfc" else SOURCE_ADFT if mode == "adft" else SOURCE_ADFW if mode == "adfw" else
                   SOURCE_ADF2 if mode == "adf2" else SOURCE_ADF).read_bytes()
         require(hashlib.sha256(source).hexdigest() == record["source_sha256"],
                 f"{mode} source differs from build record")
-        require(source.count(b"BuildAndQueueMessage(") == (2 if mode in ("adfw", "adfc") else 1) and
+        require(source.count(b"BuildAndQueueMessage(") == (2 if mode in ("adfw", "adfc", "adfe") else 1) and
                 b"BuildAndQueueMessage(hl, OPC_ADF0," in source and
                 b"#define OPC_ADF0 0xadf0u" in source and
-                (mode not in ("adfw", "adfc") or b"BuildAndQueueMessage(hl, OPC_ADF4," in source),
+                (mode not in ("adfw", "adfc", "adfe") or b"BuildAndQueueMessage(hl, OPC_ADF4," in source),
                 f"{mode} source has an unexpected HIF send path")
         if mode == "adf2":
             expected = [(0x1c110178, 64, 1, 1, 0x1838F1B8),
@@ -377,12 +395,81 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
                     b"#define TARGET 0x3c126000u" in source and
                     b"#define ROUND2_S 300u" in source,
                     "E2 write path or timing differs from reviewed source")
+        if mode == "adfe":
+            require(ie_config is not None, "--ie-config is required for E3 verification")
+            import ieh
+            generated, _, layout = ieh.build(ieh.load_ie(ie_config))
+            require(len(generated) == 672 and record.get("prehandler_sha256") == hashlib.sha256(generated).hexdigest(),
+                    "E3 generated pre-handler differs from build record")
+            match = re.search(r"static const uint8_t ADFE_CODE\[672\] = \{([^}]+)\};", header)
+            require(match is not None, "E3 code declaration missing")
+            code_bytes = bytes(int(value, 16) for value in re.findall(r"0x([0-9a-f]{2})", match.group(1)))
+            require(code_bytes == generated and generated in extension,
+                    "E3 generated code differs from compiled extension")
+            count_offset = layout["cnt"] - ieh.BASE
+            require(f"#define ADFE_CNT_OFF 0x{count_offset:x}u" in header and
+                    f"#define ADFE_CNT_N {len(ieh.COUNTERS)}u" in header and
+                    len(ieh.COUNTERS) == 6 and count_offset == 0x23c,
+                    "E3 counter location differs from pre-handler")
+            target, table, entry, original_entry = 0x3c126000, 0x1c1243ec, 0x1c1243f0, 0x1c11d3d8
+            image_entry = struct.unpack_from(">I", image, 0x183A342C + 4 - MODULE_BASE)[0]
+            require(image_entry == original_entry and
+                    struct.unpack_from(">I", generated, layout["l_orig"] - ieh.BASE)[0] == original_entry,
+                    "E3 restore value differs from module image or pre-handler")
+            expected = [(0x1c110178, 64, 1, 1, 1, 0x1838F1B8, 0),
+                        (0x3c110178, 64, 1, 1, 1, 0x1838F1B8, 0),
+                        (table, 124, 1, 1, 1, 0x183A342C, 0)] + \
+                       [(target + 256 * k, 256, 1, 2, 1, None, 0) for k in range(3)] + \
+                       [(target, 672, 2, 0, 1, "code", 0)] + \
+                       [(target + 256 * k, 256, 1, 3, 1, None, 0) for k in range(3)] + \
+                       [(table, 124, 1, 1, 1, 0x183A342C, 0),
+                        (entry, 4, 3, 0, 2, None, target),
+                        (table, 124, 1, 4, 3, 0x183A342C, 0)] + \
+                       [(target + 256 * k, 256, 1, 5, 3, None, 0) for k in range(3)] + \
+                       [(entry, 4, 3, 0, 4, None, original_entry),
+                        (table, 124, 1, 1, 4, 0x183A342C, 0)]
+            stride = 20
+            hit = next((offset for offset in range(0, len(extension) - stride * len(expected) + 1, 4)
+                        if all(struct.unpack_from("<IHBBBBH", extension, offset + stride * index) == item[:5] + (0, 0)
+                               and struct.unpack_from("<I", extension, offset + stride * index + 16)[0] == item[6]
+                               for index, item in enumerate(expected))), None)
+            require(hit is not None, "E3 step list differs from the planned 18 steps")
+            if hit is not None:
+                for index, (_, length, _, _, _, source_address, _) in enumerate(expected):
+                    pointer = struct.unpack_from("<I", extension, hit + stride * index + 12)[0]
+                    if source_address is None:
+                        require(pointer == 0, f"E3 step {index + 1} has unexpected expected bytes")
+                    else:
+                        data = generated if source_address == "code" else \
+                               image[source_address - MODULE_BASE:source_address - MODULE_BASE + length]
+                        require(base <= pointer and extension[pointer - base:pointer - base + length] == data,
+                                f"E3 step {index + 1} expected bytes differ")
+            require(struct.pack("<6H", 0, 60, 300, 900, 1800, 3600) in extension,
+                    "E3 live-check schedule differs")
+            require({hook["at"] for hook in record["hooks"]} == {"0x155814", "0x1679d4", "0x167de0"} and
+                    {hook["runtime"] for hook in record["hooks"]} == {"wcp_ap_hook", "wcp_rx", "waa_wa_entry"},
+                    "E3 must contain exactly the registration, receive, and AP-start hooks")
+            require(source.count(b"BuildAndQueueMessage(hl, OPC_ADF4,") == 1 and
+                    b"#define ENTRY 0x1c1243f0u" in source and
+                    b"#define ENTRY_NEW TARGET" in source and
+                    b"__sync_bool_compare_and_swap(&g_state, READY, BUSY)" in source and
+                    b"#define AP_MSG_FROM_DST 0xacu" in source and
+                    b"#define AP_COPY_LEN 8u" in source,
+                    "E3 fixed entry path or AP-start guard differs")
+            immediates = {instruction.operands[1].imm & 0xFFFFFFFF
+                          for instruction in instructions
+                          if instruction.mnemonic in ("mov", "movw", "cmp") and len(instruction.operands) == 2 and
+                          instruction.operands[1].type == capstone.arm.ARM_OP_IMM}
+            debug_codes = {value for value in words | immediates
+                           if 0xad00 <= value <= 0xadff or 0xa0f0 <= value <= 0xa0ff}
+            require(debug_codes == {0xadf0, 0xadf4, 0xa0fe},
+                    f"E3 has unexpected debug/error opcodes: {sorted(hex(v) for v in debug_codes)}")
     if record["mode"] == "wmm":
         require(b"WCP_BT: WMM AP start" in extension, "WMM hook marker missing")
     else:
         require(b"17, 13 data" in extension and b"18, 14" not in extension,
                 "wrong HIF parameter type schema")
-        if record["mode"] in ("adfw", "adfc"):
+        if record["mode"] in ("adfw", "adfc", "adfe"):
             require(b"(4 address, 4 value)" in extension and b"(2 status)" in extension,
                     "E1 write request/reply schemas missing")
     print("Original SHA-256: match")
@@ -390,7 +477,7 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
     print(f"Original-byte changes: {len(differences)}, limited to header and {len(hook_names)} hooks")
     print("Extension calls: inside extension or selected P0254 profile")
     print("WMM hook: expected marker" if record["mode"] == "wmm" else
-          "HIF schema and module windows: P0254 memory probe" if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else
+          "HIF schema and module windows: P0254 memory probe" if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe") else
           "HIF schema: P0254 type codes")
     print("Overall: pass")
 
@@ -399,8 +486,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--artifact-dir", type=Path, required=True)
-    parser.add_argument("--module-image", type=Path, help="exact UGZZF image; required for adf/adf2/adfw/adft/adfc")
-    parser.add_argument("--ie-config", type=Path, help="same private JSON used for the E2 build")
+    parser.add_argument("--module-image", type=Path, help="exact UGZZF image; required for adf/adf2/adfw/adft/adfc/adfe")
+    parser.add_argument("--ie-config", type=Path, help="same private JSON used for the E2/E3 build")
     args = parser.parse_args()
     try:
         verify(args.binary, args.artifact_dir, args.module_image, args.ie_config)
