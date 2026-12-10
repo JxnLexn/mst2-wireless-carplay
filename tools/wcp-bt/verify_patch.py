@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILE_V1 = ROOT / "tools/profiles/p0254t-wa.json"
 PROFILE_V2 = ROOT / "tools/profiles/p0254t-wa-c2v2.json"
 PROFILE_V3 = ROOT / "tools/profiles/p0254t-wa-c2v3.json"
+PROFILE_V4 = ROOT / "tools/profiles/p0254t-wa-v4.json"
 PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
 PROFILE_ADF = ROOT / "tools/profiles/p0254t-wa-adf0.json"
 PROFILE_ADFE = ROOT / "tools/profiles/p0254t-wa-adfe.json"
@@ -28,6 +29,7 @@ SOURCE_ADFW = ROOT / "tools/wcp-bt/wcp_adfw.c"
 SOURCE_ADFT = ROOT / "tools/wcp-bt/wcp_adft.c"
 SOURCE_ADFC = ROOT / "tools/wcp-bt/wcp_adfc.c"
 SOURCE_ADFE = ROOT / "tools/wcp-bt/wcp_adfe.c"
+SOURCE_BT = ROOT / "tools/wcp-bt/wcp_bt.c"
 MODULE_SHA = "4a9c8bbdc61763fc3080368ed093ace13378f85da63f4f3ddb08c93d8a009933"
 MODULE_BASE = 0x18010000
 ADF_WINDOWS = (("ADF_EXP_1", 0x18010118, 16), ("ADF_EXP_2", 0x183718D8, 64),
@@ -45,6 +47,7 @@ ADFE_WINDOWS = (("ADFE_EXP_DISP", 0x1838F1B8, 64),
                 ("ADFE_EXP_TAB", 0x183A342C, 124))
 HOOK_NAMES_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOK_NAMES_V2 = {**HOOK_NAMES_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
+HOOK_NAMES_V4 = {**HOOK_NAMES_V2, "WA_CONNECT_DEVICE": "wcp_connect"}
 HOOK_NAMES_WMM = {"WA_MEMCPY": "wcp_ap_edca"}
 HOOK_NAMES_ADFE = {**HOOK_NAMES_V1, "WA_MEMCPY": "wcp_ap_hook"}
 
@@ -69,16 +72,16 @@ def bl_target(word: int, address: int) -> int:
 def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
            ie_config: Path | None = None) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
-    extended = record["mode"] in ("probe-v2", "probe-v3")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
+    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4")
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
     profile_path = PROFILE_ADFE if record["mode"] == "adfe" else \
                    PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
                    PROFILE_WMM if record["mode"] == "wmm" else \
-                   PROFILE_V3 if record["mode"] == "probe-v3" else \
+                   PROFILE_V4 if record["mode"] == "probe-v4" else PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
     hook_names = HOOK_NAMES_ADFE if record["mode"] == "adfe" else HOOK_NAMES_WMM if record["mode"] == "wmm" else \
-                 HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
+                 HOOK_NAMES_V4 if record["mode"] == "probe-v4" else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -202,6 +205,25 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
     stock_refs = {word for word in words if lowest <= word < base}
     require(stock_refs <= set(functions),
             f"absolute references outside profile: {sorted(stock_refs - set(functions))[:3]}")
+    if record["mode"] == "probe-v4":
+        source = SOURCE_BT.read_bytes()
+        require(hashlib.sha256(source).hexdigest() == record["source_sha256"],
+                "V4 source differs from the build record")
+        require({hook["at"] for hook in record["hooks"]} ==
+                {"0x15db50", "0x15db78", "0x1679d4", "0x167de0"} and
+                {hook["runtime"] for hook in record["hooks"]} ==
+                {"wcp_disconnect", "wcp_connect", "wcp_rx", "waa_wa_entry"},
+                "V4 needs exactly the registration, receive, disconnect, and connect hooks")
+        require("wcp_connect" in symbols and "uuid_cb" not in symbols and
+                "send_uuid_set" not in symbols and b"UUID set request" not in extension,
+                "V4 must use outgoing SPP without changing the local UUID")
+        require(b"#define OUT_MAX 3u" in source and b"#define OUT_GAP_MS 20000u" in source and
+                b"((connect_fn)WA_CONNECT_DEVICE)(device_manager, r1, address, function, instance);" in source and
+                b"((connect_fn)WA_CONNECT_DEVICE)(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);" in source and
+                b"g_hfp_up" in source and b"same_as_hfp(address)" in source,
+                "V4 outgoing SPP gate differs from the reviewed bounded source")
+        require(b"0x6205" not in extension and b"WCP_SPP_UUID_SET_REQ" not in extension,
+                "V4 unexpectedly registers the old UUID command")
     if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe"):
         mode = record["mode"]
         require(module_image is not None, f"--module-image is required for {mode} verification")

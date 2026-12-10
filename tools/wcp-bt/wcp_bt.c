@@ -25,11 +25,17 @@
 #ifndef WCP_V3
 #define WCP_V3 0
 #endif
+#ifndef WCP_V4
+#define WCP_V4 0
+#endif
 #if WCP_V2 && WCP_MODE != 1
 #error "WCP_V2 requires WCP_MODE=1"
 #endif
 #if WCP_V3 && !WCP_V2
 #error "WCP_V3 requires WCP_V2=1"
+#endif
+#if WCP_V4 && !WCP_V3
+#error "WCP_V4 requires WCP_V3=1"
 #endif
 
 #define OPC_APP_INIT 0x0401u
@@ -41,6 +47,7 @@
 #define OPC_SPP_FLOW 0x6302u
 #define OPC_SPP_CONFIRM 0x6301u
 #define FUNCTION_SPP 1u
+#define FUNCTION_HFP 2u
 #define LOG_HEX_MAX 48u
 #define SCHEMA_DATA "17, 13 data"
 #if WCP_V3
@@ -48,13 +55,21 @@
 #define MAX_SENDS 20u
 #define TRACE_MAX 300u
 #endif
+#if WCP_V4
+#define OUT_MAX 3u
+#define OUT_GAP_MS 20000u
+#endif
 
 enum { UUID_16 = 1, UUID_128 = 3 };
 
+#if !WCP_V4
 static const uint8_t SPP_UUID[2] = {0x11, 0x01};
+#endif
 #if WCP_MODE == 1
+#if !WCP_V4
 static const uint8_t IAP2_UUID[16] = {0x00, 0x00, 0x00, 0x00, 0xde, 0xca, 0xfa, 0xde,
                                     0xde, 0xca, 0xde, 0xaf, 0xde, 0xca, 0xca, 0xff};
+#endif
 static const uint8_t IAP2_DETECT[6] = {0xff, 0x55, 0x02, 0x00, 0xee, 0x10};
 #if WCP_V3
 /* Fixed 29-byte link SYN observed from the head unit's USB iAP2 driver. */
@@ -66,7 +81,9 @@ static const uint8_t IAP2_SYN[29] = {0xff, 0x5a, 0x00, 0x1d, 0x80, 0x24, 0x00, 0
 #endif
 
 static void *g_handler;
+#if !WCP_V4
 static uint32_t g_uuid_sent;
+#endif
 static uint32_t g_in_rx;
 #if WCP_MODE == 1
 static uint32_t g_connected;
@@ -78,6 +95,13 @@ static uint32_t g_sends;
 static uint32_t g_last_ms;
 static uint32_t g_trace_left;
 static uint32_t g_trace_no;
+#endif
+#if WCP_V4
+static uint8_t g_hfp_addr[6];
+static uint32_t g_hfp_up;
+static uint32_t g_out_count;
+static uint32_t g_out_ms;
+static uint32_t g_out_pending;
 #endif
 #endif
 
@@ -101,6 +125,7 @@ static void hex(char *out, const uint8_t *bytes, uint32_t length) {
 #endif
 
 /* The module's UUID request contains instance, u16 length and raw UUID block. */
+#if !WCP_V4
 static void send_uuid_set(void *hl, uint32_t service_type, const uint8_t *uuid, uint32_t length) {
     uint8_t block[20];
     uint8_t instance = 0;
@@ -126,6 +151,7 @@ static void uuid_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node
     Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: UUID set response instance=%d status=%d\n",
         instance ? instance[0] : -1, status ? status[0] : -1);
 }
+#endif
 
 #if WCP_MODE == 1
 #if WCP_V3
@@ -235,12 +261,28 @@ static void spp_confirm_cb(void *ctx, uint32_t opcode, uint32_t count, const voi
 #endif
 
 /* 0x0407 contains status, a six-byte address, big-endian function and instance.
- * The address is skipped and never copied into logs or global state. */
+ * V4 retains the address in RAM only to match the hands-free peer. */
 static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t length) {
     if (opcode == OPC_CONNECTED && length == 12) {
         uint32_t function = ((uint32_t)data[7] << 24) | ((uint32_t)data[8] << 16) |
                             ((uint32_t)data[9] << 8) | data[10];
         uint32_t instance = data[11];
+#if WCP_V4
+        if (function == FUNCTION_HFP) {
+            if (data[0] == 0) {
+                for (uint32_t i = 0; i < 6; i++)
+                    g_hfp_addr[i] = data[1 + i];
+                g_hfp_up = 1;
+                Log(hl, WAA_LOG_LEVEL, "WCP_BT: hands-free connected; outgoing SPP eligible\n");
+            }
+            return;
+        }
+        if (function == FUNCTION_SPP) {
+            Log(hl, WAA_LOG_LEVEL, "WCP_BT: SPP connected status=0x%x instance=%u%s\n",
+                data[0], instance, g_out_pending ? " after outgoing request" : "");
+            g_out_pending = 0;
+        }
+#endif
         if (function == FUNCTION_SPP && (data[0] == 0 || data[0] == 0x80) &&
             instance <= 1 && !g_connected) {
             g_connected = 1;
@@ -258,6 +300,18 @@ static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t l
     } else if (opcode == OPC_DISCONNECTED && length == 13) {
         uint32_t function = ((uint32_t)data[8] << 24) | ((uint32_t)data[9] << 16) |
                             ((uint32_t)data[10] << 8) | data[11];
+#if WCP_V4
+        if (function == FUNCTION_HFP) {
+            g_hfp_up = 0;
+            Log(hl, WAA_LOG_LEVEL, "WCP_BT: hands-free disconnected\n");
+            return;
+        }
+        if (function == FUNCTION_SPP) {
+            Log(hl, WAA_LOG_LEVEL, "WCP_BT: SPP disconnected instance=%u%s\n",
+                data[12], g_out_pending ? " after outgoing request" : "");
+            g_out_pending = 0;
+        }
+#endif
         if (function == FUNCTION_SPP && data[12] == g_instance)
             g_connected = 0;
     }
@@ -267,12 +321,14 @@ static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t l
 static void wcp_register(void *handler) {
     void *hl = HL_OF(handler);
     g_handler = handler;
+#if !WCP_V4
     g_uuid_sent = 0;
     RegisterCmd(hl, OPC_UUID_SET, 1, 6, "(1 instance, 1 status)");
     RegisterHandler(hl, OPC_UUID_SET, (void *)uuid_cb);
     RegisterCmd(hl, OPC_UUID_SET, 0, 6, "(1 instance, " SCHEMA_DATA ")");
     UpdateCmd(hl, OPC_UUID_SET, 0, "WCP_SPP_UUID_SET_REQ", "instance=%d, len=%d, data=0x%s", 1000);
     UpdateCmd(hl, OPC_UUID_SET, 1, "WCP_SPP_UUID_SET_CFM", "instance=%d, status=%d", 0);
+#endif
 #if WCP_MODE == 1
     g_connected = 0;
     RegisterCmd(hl, OPC_SPP_TX, 3, 6, "(1 instance, " SCHEMA_DATA ")");
@@ -294,6 +350,7 @@ static void wcp_register(void *handler) {
 void wcp_register_entry(void *handler) { wcp_register(handler); }
 
 /* Constructor detour: preserve arguments, call stock registration, then ours. */
+#ifndef WCP_HOSTTEST
 __attribute__((naked)) void waa_wa_entry(void) {
     __asm__ volatile("push {r0-r3,r12,lr}\n"
                      "ldr r12,=" WAA_STRING(WA_REGISTER_CALLBACKS) "\n"
@@ -303,6 +360,7 @@ __attribute__((naked)) void waa_wa_entry(void) {
                      "pop {r0-r3,r12,lr}\n"
                      "bx lr\n");
 }
+#endif
 
 typedef uint16_t *(*parse_fn)(uint16_t *, void *, const uint8_t *, uint32_t, uint32_t);
 uint16_t *wcp_rx(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag) {
@@ -320,6 +378,7 @@ uint16_t *wcp_rx(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint
     g_in_rx--;
     if (!top || !opcode)
         return result;
+#if !WCP_V4
     if (opcode == OPC_APP_INIT && !g_uuid_sent) {
         g_uuid_sent = 1;
 #if WCP_MODE == 1
@@ -328,8 +387,13 @@ uint16_t *wcp_rx(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint
         send_uuid_set(hl, UUID_16, SPP_UUID, sizeof(SPP_UUID));
 #endif
     }
+#endif
 #if WCP_MODE == 1
+#if WCP_V4
+    if (opcode == OPC_CONNECTED || opcode == OPC_DISCONNECTED)
+#else
     else if (opcode == OPC_CONNECTED || opcode == OPC_DISCONNECTED)
+#endif
         lifecycle(hl, opcode, buf + offset + 4u, payload);
 #if WCP_V3
     if (g_connected) {
@@ -354,7 +418,53 @@ void wcp_disconnect(void *device_manager, uint32_t function, uint32_t instance) 
                 function, function & ~FUNCTION_SPP);
         function &= ~FUNCTION_SPP;
     }
+#ifdef WCP_HOSTTEST
+    test_disconnect(device_manager, function, instance);
+#else
     ((disconnect_fn)WA_DISCONNECT_DEVICE)(device_manager, function, instance);
+#endif
+}
+#endif
+
+#if WCP_V4
+/* The stock ConnectDevice request is always sent first. A second request is
+ * allowed only for the same paired hands-free peer, with no active SPP link,
+ * at most three times per boot and at least 20 seconds apart. Addresses are
+ * retained only in RAM for comparison and never written to probe logs. */
+typedef void (*connect_fn)(void *, uint32_t, uint64_t, uint32_t, uint32_t);
+static int same_as_hfp(uint64_t address) {
+    uint64_t big = 0, little = 0;
+    for (uint32_t i = 0; i < 6; i++) {
+        big = (big << 8) | g_hfp_addr[i];
+        little = (little << 8) | g_hfp_addr[5 - i];
+    }
+    address &= 0xffffffffffffull;
+    return address == big || address == little;
+}
+void wcp_connect(void *device_manager, uint32_t r1, uint64_t address,
+                 uint32_t function, uint32_t instance) {
+#ifdef WCP_HOSTTEST
+    test_connect(device_manager, r1, address, function, instance);
+#else
+    ((connect_fn)WA_CONNECT_DEVICE)(device_manager, r1, address, function, instance);
+#endif
+    if (!g_handler || function == FUNCTION_SPP || !g_hfp_up || g_connected ||
+        g_out_count >= OUT_MAX || !same_as_hfp(address))
+        return;
+    uint32_t now = now_ms();
+    if (g_out_count && now - g_out_ms < OUT_GAP_MS)
+        return;
+    g_out_count++;
+    g_out_ms = now;
+    g_out_pending = 1;
+    Log(HL_OF(g_handler), WAA_LOG_LEVEL,
+        "WCP_BT: outgoing SPP request #%u after ConnectDevice function=0x%x t=%u\n",
+        g_out_count, function, now);
+#ifdef WCP_HOSTTEST
+    test_connect(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);
+#else
+    ((connect_fn)WA_CONNECT_DEVICE)(device_manager, FUNCTION_SPP, address, FUNCTION_SPP, 0);
+#endif
 }
 #endif
 

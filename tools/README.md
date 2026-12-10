@@ -14,7 +14,7 @@ The binary and any device logs stay outside this repository. A different firmwar
 
 ## Phase B2: offline Bluetooth prototype
 
-`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants and the three-hook C2 `probe-v2` and `probe-v3` variants. The public source reconstructs the documented B2 and C2 v2/v3 behavior from retained prototypes; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
+`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants, the three-hook C2 `probe-v2` and `probe-v3` variants, and the four-hook V4 `probe-v4` variant. The public source reconstructs the documented B2, C2 v2/v3, and V4 behavior from retained prototypes; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
 
 The tested offline environment used Python with `pyelftools 0.32` and `capstone 5.0.3`, plus LLVM clang 23.1.7. Supply your own exact P0254 executable and a checkout of the pinned upstream commit. Choose a private output directory outside this repository:
 
@@ -240,6 +240,23 @@ python3 tools/wlan_ie_counts.py /path/to/private-monitor-capture.pcap \
 ```
 
 The address above is synthetic. The historical iPhone watcher is not included: it contains device-specific access assumptions and private capture behavior. The [E3 outcome](../docs/experiments/phase-e/e3c-e3d-result.md) records its observed results separately from the published offline reconstruction.
+
+## Phase V4: outgoing SPP probe
+
+`probe-v4` requests outgoing SPP for the paired phone after the original WA connection call. It uses the [V4 profile](profiles/p0254t-wa-v4.json) and checks the hands-free peer, request count, spacing, and active SPP state. The original SPP UUID stays in place. The host simulator uses synthetic addresses and prints only case results.
+
+```sh
+python3 tools/wcp-bt/test_bt4.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v4-build --mode probe-v4
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v4-build/probe-v4
+```
+
+The host test requires clang. `make_install.py --probe-mode probe-v4` can prepare an offline file set when the build-output directory also contains a separately verified `restore` variant. These commands create private output files only; selection for a vehicle boot is a separate step. The [V4 preparation](../docs/experiments/phase-c/v4-offline-preparation.md) and [vehicle result](../docs/experiments/phase-c/v4-v2-result-and-return.md) distinguish the historical tested binary from this reconstruction.
 
 ## Phase O1: offline module image inspection
 

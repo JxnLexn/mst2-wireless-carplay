@@ -13,6 +13,8 @@ void test_log(void *obj, int level, const char *fmt, ...);
 int test_ftime(void *t);
 uint16_t *test_parse(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag);
 void *test_memcpy(void *dst, const void *src, uint32_t n);
+void test_connect(void *dm, uint32_t r1, uint64_t address, uint32_t function, uint32_t instance);
+void test_disconnect(void *dm, uint32_t function, uint32_t instance);
 
 #define RegisterCmd test_register_cmd
 #define UpdateCmd test_update_cmd
@@ -30,4 +32,13 @@ struct hif_param {
     uint16_t size;
     uint16_t pad;
 };
+struct test_pnode {
+    const uint8_t *ptr;
+    uint16_t size;
+};
+#define PA_PTR(node, index) (((const struct test_pnode *)(node))[index].ptr)
+#define PA_SIZE(node, index) (((const struct test_pnode *)(node))[index].size)
+static inline const uint8_t *pa_byte(const void *node, uint32_t count, uint32_t index) {
+    return node && index < count && PA_SIZE(node, index) ? PA_PTR(node, index) : 0;
+}
 #endif
