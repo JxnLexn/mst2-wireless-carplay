@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4–V6, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, O8 module-reset tests T0–T3, and the V7 identification plan. E3 confirmed an Apple IE in transmitted hotspot frames. V6 established the Bluetooth iAP2 link and observed the iPhone's `StartIdentification` request.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4–V7a, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames. V7a showed that iOS accepted identification over the Golf's Bluetooth iAP2 link and then requested MFi authentication.
 
 ## Safety
 
@@ -76,6 +76,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7a: offline identification probe](docs/experiments/phase-c/v7a-offline-preparation.md) — build and verify a bounded `0x1D01` response over the Bluetooth iAP2 link, 23 November 2026.
 - [Phase V7a V0–V1: inactive staging](docs/experiments/phase-c/v7a-v0-v1-staging.md) — confirm the stock state and stage the verified V7a copy without starting it, 23 November 2026.
 - [Phase V7a V2: accepted Bluetooth identification](docs/experiments/phase-c/v7a-v2-identification-result.md) — observe `0x1D02` and the subsequent MFi certificate request, 23 November 2026.
+- [Phase V7a V3: return to stock](docs/experiments/phase-c/v7a-v3-return.md) — confirm the original adapter after a button restart, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
