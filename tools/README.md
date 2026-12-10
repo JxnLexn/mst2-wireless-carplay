@@ -70,6 +70,23 @@ python3 tools/wcp-bt/test_bt7b1.py
 
 The [historical preparation report](../docs/experiments/phase-c/v7b1-offline-preparation.md) records the distinct original artifact. The public builder creates a new private copy with a different hash. An inactive installation file set can be prepared with `make_install.py --probe-mode probe-v7b1` and a separately built `restore` artifact. No device connection or vehicle change occurs during the build and host tests.
 
+## Phase V7b-1b: bus-speed comparison
+
+[`wcp-bt/wcp_bt_v7b1b.c`](wcp-bt/wcp_bt_v7b1b.c) keeps the V7b-1 identification and synthetic MFi test. When a short register preflight fails, it can set the I²C bus speed to 50 kHz and retry the bounded sequence. It allows at most three device tests per adapter start, each tied to its own Bluetooth SPP session. The source and synthetic host contain no OEM certificate, signature, or vehicle identity.
+
+```sh
+python3 tools/wcp-bt/test_bt7b1b.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7b1b-build --mode probe-v7b1b
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7b1b-build/probe-v7b1b
+```
+
+The host test covers 143 synthetic checks, including a chip that responds only after the speed change, an unsuccessful speed command, and the three-run limit. [V7b-1b's offline report](../docs/experiments/phase-c/v7b1b-offline-preparation.md) identifies the historical artifact separately. For a private inactive file set, select `--probe-mode probe-v7b1b` in `make_install.py` and supply a separately built `restore` artifact.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
