@@ -78,6 +78,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7a V2: accepted Bluetooth identification](docs/experiments/phase-c/v7a-v2-identification-result.md) — observe `0x1D02` and the subsequent MFi certificate request, 23 November 2026.
 - [Phase V7a V3: return to stock](docs/experiments/phase-c/v7a-v3-return.md) — confirm the original adapter after a button restart, 23 November 2026.
 - [Phase V7b-1: offline coprocessor probe](docs/experiments/phase-c/v7b1-offline-preparation.md) — prepare a bounded read and synthetic signing test without sending MFi material to the iPhone, 23 November 2026.
+- [Phase V7b-1 V0–V1: inactive staging](docs/experiments/phase-c/v7b1-v0-v1-staging.md) — confirm the original adapter and stage the verified coprocessor probe, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
