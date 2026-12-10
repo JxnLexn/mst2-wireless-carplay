@@ -53,6 +53,23 @@ python3 tools/wcp-bt/test_bt7a.py
 
 The [V7a preparation report](../docs/experiments/phase-c/v7a-offline-preparation.md) distinguishes the reconstructed offline build from the historical vehicle artifact. For an inactive Phase C file set, include a separately built `restore` artifact and select `--probe-mode probe-v7a` in `make_install.py`. Building and verifying files offline does not arm a probe or change a vehicle.
 
+## Phase V7b-1: bounded MFi device probe
+
+[`wcp-bt/wcp_bt_v7b1.c`](wcp-bt/wcp_bt_v7b1.c) adds a bounded, single-run test of the MFi coprocessor device to the V7a Bluetooth identification path. It reads a certificate and asks the chip to sign a **synthetic public challenge**, but keeps both results in probe memory. It sends no certificate or signature to the iPhone. The host fixture emulates the device using synthetic bytes and checks the nine-step register sequence, lock/unlock, retry limits, timeout, failure paths, and log minimization.
+
+```sh
+python3 tools/wcp-bt/test_bt7b1.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7b1-build --mode probe-v7b1
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7b1-build/probe-v7b1
+```
+
+The [historical preparation report](../docs/experiments/phase-c/v7b1-offline-preparation.md) records the distinct original artifact. The public builder creates a new private copy with a different hash. An inactive installation file set can be prepared with `make_install.py --probe-mode probe-v7b1` and a separately built `restore` artifact. No device connection or vehicle change occurs during the build and host tests.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
