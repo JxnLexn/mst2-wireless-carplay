@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E1, and O8 module-reset tests T0–T3.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E2, and O8 module-reset tests T0–T3.
 
 ## Safety
 
@@ -53,6 +53,9 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase O8 preparation: read the module clock](docs/experiments/phase-o/o8-module-clock-preparation.md) — design and verify a read-only `SYSTIM` comparison across a button-triggered MIB restart, 20 November 2026.
 - [Phase O8 T0–T1: preflight and inactive installation](docs/experiments/phase-o/o8-t0-t1-staging.md) — record two aborted uploads caused by asymmetric packet loss and the successful third staging attempt, 20 November 2026.
 - [Phase O8 T2–T3: module clock and return to stock](docs/experiments/phase-o/o8-t2-t3-result.md) — measure a fresh module boot during the long-press MIB restart and verify the next start uses stock, 20 November 2026.
+- [Phase E2 preparation: IE pre-handler in RAM](docs/experiments/phase-e/e2-offline-preparation.md) — build a 672-byte pre-handler and a bounded write-and-readback probe, 20 November 2026.
+- [Phase E2a–E2b: preflight and inactive staging](docs/experiments/phase-e/e2-e2a-e2b-staging.md) — check large-packet transfer and stage the E2 copy while stock remains selected, 20 November 2026.
+- [Phase E2c–E2d: RAM write and return to stock](docs/experiments/phase-e/e2c-e2d-result.md) — verify 168 word writes, delayed readback, unchanged router table, and stock selection after restart, 20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
