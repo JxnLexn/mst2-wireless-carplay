@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4–V6, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames. V6 established the Bluetooth iAP2 link and observed the iPhone's `StartIdentification` request.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4–V6, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, O8 module-reset tests T0–T3, and the V7 identification plan. E3 confirmed an Apple IE in transmitted hotspot frames. V6 established the Bluetooth iAP2 link and observed the iPhone's `StartIdentification` request.
 
 ## Safety
 
@@ -72,6 +72,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V6 V0–V1: inactive staging](docs/experiments/phase-c/v6-v0-v1-staging.md) — recover from a partial upload and stage the verified V6 copy, 23 November 2026.
 - [Phase V6 V2: iAP2 link and identification request](docs/experiments/phase-c/v6-v2-vehicle-result.md) — confirm the link and observe `StartIdentification`, 23 November 2026.
 - [Phase V6 V3: return to stock](docs/experiments/phase-c/v6-v3-return.md) — confirm the original adapter after a button restart, 23 November 2026.
+- [Phase V7: Bluetooth identification plan](docs/experiments/phase-c/v7-identification-plan.md) — define the V7a identification test and the separate V7b MFi authentication gate, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
