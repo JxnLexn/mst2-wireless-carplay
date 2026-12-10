@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames; it did not start a wireless CarPlay session.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames. V4 found that the radio module rejected an outgoing SPP request while another connection request was pending.
 
 ## Safety
 
@@ -59,6 +59,11 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase E3 preparation: volatile router entry](docs/experiments/phase-e/e3-offline-preparation.md) — build a three-hook probe that redirects the AP template path for one boot, 21 November 2026.
 - [Phase E3a–E3b: preflight and inactive staging](docs/experiments/phase-e/e3a-e3b-staging.md) — verify transfer conditions and stage the E3 copy while stock remains selected, 21 November 2026.
 - [Phase E3c–E3d: Apple IE on air and return to stock](docs/experiments/phase-e/e3c-e3d-result.md) — confirm the IE in transmitted frames, observe the iPhone, and restart into the stock adapter, 21 November 2026.
+- [After E3: find the Bluetooth iAP path](docs/experiments/phase-c/post-e3-bluetooth-bridge.md) — locate the iPhone's RFCOMM service and the Golf's outgoing SPP path, 21 November 2026.
+- [Phase V4: outgoing SPP probe preparation](docs/experiments/phase-c/v4-offline-preparation.md) — build a bounded four-hook probe and verify its offline behavior, 21 November 2026.
+- [Phase C2c: iPhone HCI preflight](docs/experiments/phase-c/c2c-iphone-hci-preflight.md) — check that a private diagnostic capture contains RFCOMM data under the stock adapter, 23 November 2026.
+- [Phase V4 V0–V1: inactive staging](docs/experiments/phase-c/v4-v0-v1-staging.md) — check stock state and stage the V4 copy, 23 November 2026.
+- [Phase V4 V2: module busy response](docs/experiments/phase-c/v4-v2-result-and-return.md) — observe three rejected outgoing SPP requests and the later stock state, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
