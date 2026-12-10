@@ -98,6 +98,26 @@ python3 tools/wcp-bt/verify_patch.py \
 
 `--mode all` includes WMM alongside the earlier probe and restore variants. To prepare an offline Phase C file set that also contains `wa.wmm`, pass `--include-wmm` to `make_install.py` with a build output containing the selected probe, restore, and WMM variants. The generated patched executable stays outside the repository. The public gate's `wmm` selection is covered by `test_run_sh.sh`; installing or arming it on a vehicle is a separate action.
 
+## Phase D0–D1: bounded read probe
+
+`wcp-bt/wcp_adf.c` reconstructs the five-read `adf0` probe described in the [D0–D1 report](../docs/experiments/phase-d/d0-d1-read-probe-preparation.md). It starts after AP-start response `0xa503`, sends at most five serial read requests, compares known Flash and RAM windows, and stops on a required mismatch. Its timeout check runs when another HIF message arrives. The source uses the attributed upstream HIF declarations and registration pattern; original additions follow this repository's license. The separate [P0254 read profile](profiles/p0254t-wa-adf0.json) pins the two hooks and the `ftime` import.
+
+Supply your own exact P0254 wireless-adapter executable and UGZZF `X101A_D408` module image. The builder checks both hashes and places the generated `adf_expected.h`, which contains OEM bytes, exclusively in a fresh private output directory. The structural verifier needs the same image to compare all five generated windows independently:
+
+```sh
+python3 tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/private-adf-build --mode adf
+python3 tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --module-image /path/to/your/ugzzf_d408.bin \
+  --artifact-dir /path/to/private-adf-build/adf
+```
+
+`--mode all` continues to build the earlier B2/C2/W variants; `adf` is selected explicitly because it needs the separate module image. The offline installation file-set tool accepts `--include-adf` when the selected probe, restore, and ADF artifacts are present in its build-output directory. The gate's `adf` selection is covered by the dummy-executable host test. Raw memory responses and build artifacts stay private.
+
 ## iAP2 log analysis
 
 ## Public read-only capture tool

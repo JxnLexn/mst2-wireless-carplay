@@ -8,5 +8,9 @@ __pycache__/
 *.class
 *.dex
 *.app/
+*.mot
+adf_expected.h
+ugzzf_d408.bin
+tsd.mibstd2.system.wirelessadapter.main
 private/
 raw/

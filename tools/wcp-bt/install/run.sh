@@ -3,7 +3,7 @@
 # Adapted from the MIB STD2 WirelessBridge boot selector (MIT, Copyright (c)
 # 2026 MIB STD2 WirelessBridge contributors); see the third_party license.
 # The stock executable is selected unless a regular, non-symlink armed file
-# names an available probe, restore, or WMM copy. The permit is removed before exec,
+# names an available probe, restore, WMM, or ADF read copy. The permit is removed before exec,
 # so the next supervisor start or vehicle boot selects the stock executable.
 # WCP_DRY=1 reports the decision without starting a process or consuming armed.
 stock=/tsd/bin/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main
@@ -21,6 +21,7 @@ case "$mode" in
 probe) bin=$base/wa.probe ;;
 restore) bin=$base/wa.restore ;;
 wmm) bin=$base/wa.wmm ;;
+adf) bin=$base/wa.adf ;;
 *) bin= ;;
 esac
 if [ -n "$bin" ] && [ -f "$bin" ] && [ -x "$bin" ] && [ ! -L "$bin" ]; then
