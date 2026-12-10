@@ -82,6 +82,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7b-1 V2: first device access](docs/experiments/phase-c/v7b1-v2-device-result.md) — observe bounded `EIO` on the first register transfer and a successful USB control, 23 November 2026.
 - [Phase V7b-1 V3: return to stock](docs/experiments/phase-c/v7b1-v3-return.md) — confirm the original adapter, hands-free calling, and wired CarPlay after a button restart, 23 November 2026.
 - [Phase V7b-1b: offline comparison probe](docs/experiments/phase-c/v7b1b-offline-preparation.md) — prepare the 50 kHz and same-boot USB-state comparison, 23 November 2026.
+- [Phase V7b-1b V0–V1: inactive staging](docs/experiments/phase-c/v7b1b-v0-v1-staging.md) — confirm the original adapter and stage the comparison probe, 23 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
