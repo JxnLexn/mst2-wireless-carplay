@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E1, and O8 module-clock probe preparation.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E1, and O8 preparation through T1.
 
 ## Safety
 
@@ -51,6 +51,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase E1 preparation: bounded RAM write probe](docs/experiments/phase-e/e1-write-probe-preparation.md) — prepare one-word write/readback/restoration checks and failure gates, 20 November 2026.
 - [Phase E1c–E1d: write result and return to stock](docs/experiments/phase-e/e1-vehicle-result.md) — confirm one-word `adf4` writes and restoration, then identify the module-reset question, 20 November 2026.
 - [Phase O8 preparation: read the module clock](docs/experiments/phase-o/o8-module-clock-preparation.md) — design and verify a read-only `SYSTIM` comparison across a button-triggered MIB restart, 20 November 2026.
+- [Phase O8 T0–T1: preflight and inactive installation](docs/experiments/phase-o/o8-t0-t1-staging.md) — record two aborted uploads caused by asymmetric packet loss and the successful third staging attempt, 20 November 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
