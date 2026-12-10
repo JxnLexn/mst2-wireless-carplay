@@ -118,6 +118,18 @@ python3 tools/wcp-bt/verify_patch.py \
 
 `--mode all` continues to build the earlier B2/C2/W variants; `adf` is selected explicitly because it needs the separate module image. The offline installation file-set tool accepts `--include-adf` when the selected probe, restore, and ADF artifacts are present in its build-output directory. The gate's `adf` selection is covered by the dummy-executable host test. Raw memory responses and build artifacts stay private.
 
+## Phase O1: offline module image inspection
+
+[`re/ugzzf_sh.py`](re/ugzzf_sh.py) is the SH-2A inspection helper used during the historical UGZZF analysis. It accepts a **user-supplied raw image** loaded at `0x18010000`, uses Capstone 5 for disassembly, and prints results locally. Its `dis` and `refs` modes helped trace the AP frame path; `fsm`, `fsms`, and `hif` inspect CSR tables. It does not retrieve firmware or contact the vehicle.
+
+```sh
+python3 -m pip install 'capstone>=5,<6'
+python3 tools/re/ugzzf_sh.py /path/to/private/ugzzf_d408.bin dis 0x182b50f8 0x182b5200
+python3 tools/re/ugzzf_sh.py /path/to/private/ugzzf_d408.bin refs 0x183a342c
+```
+
+The helper was built for the `X101A_D408` image and has limited input validation. The historical one-off whole-image call graph was not published because it crashed sporadically in Capstone. Keep the supplied image, full disassembly, and any raw output private unless you have the right to redistribute them. The [O1 report](../docs/experiments/phase-o/o1-ap-template-path.md) contains the interpreted findings.
+
 ## iAP2 log analysis
 
 ## Public read-only capture tool
