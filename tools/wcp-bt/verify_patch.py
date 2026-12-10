@@ -72,16 +72,16 @@ def bl_target(word: int, address: int) -> int:
 def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
            ie_config: Path | None = None) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
-    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
+    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6")
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
     profile_path = PROFILE_ADFE if record["mode"] == "adfe" else \
                    PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
                    PROFILE_WMM if record["mode"] == "wmm" else \
-                   PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5") else PROFILE_V3 if record["mode"] == "probe-v3" else \
+                   PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
     hook_names = HOOK_NAMES_ADFE if record["mode"] == "adfe" else HOOK_NAMES_WMM if record["mode"] == "wmm" else \
-                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
+                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -205,7 +205,7 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
     stock_refs = {word for word in words if lowest <= word < base}
     require(stock_refs <= set(functions),
             f"absolute references outside profile: {sorted(stock_refs - set(functions))[:3]}")
-    if record["mode"] in ("probe-v4", "probe-v5"):
+    if record["mode"] in ("probe-v4", "probe-v5", "probe-v6"):
         source = SOURCE_BT.read_bytes()
         require(hashlib.sha256(source).hexdigest() == record["source_sha256"],
                 "V4/V5 source differs from the build record")
@@ -252,6 +252,17 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
                     any(ins.mnemonic == "blx" and len(ins.operands) == 1 and
                         ins.operands[0].reg == register for ins in body[index + 1:index + 8]),
                     "V5 connect hook lacks one call to the recorded stock function")
+        if record["mode"] == "probe-v6":
+            detect = bytes.fromhex("ff550200ee10")
+            syn = bytes.fromhex("ff5a001d80240000e60101100007d000161e01010002020101030201d5")
+            require(extension.count(detect) == 1 and extension.count(syn) == 1 and
+                    len(syn) == 29 and sum(syn[:9]) % 256 == 0 and
+                    sum(syn[9:]) % 256 == 0 and syn[5] == 0x24,
+                    "V6 must contain one valid detection and one valid link SYN")
+            require(b"#define SYN_RETRY_MS 2000u" in source and
+                    b"data[6] != SYN_PSN" in source and b"g_pending = PEND_ACK;" in source and
+                    b"g_ack[6] = data[5];" in source,
+                    "V6 staged ACK path differs from the reviewed source")
     if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe"):
         mode = record["mode"]
         require(module_image is not None, f"--module-image is required for {mode} verification")

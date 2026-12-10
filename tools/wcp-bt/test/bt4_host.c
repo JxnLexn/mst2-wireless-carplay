@@ -25,6 +25,9 @@ static const uint8_t A[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
 #ifndef WCP_V5
 #define WCP_V5 0
 #endif
+#ifndef WCP_V6
+#define WCP_V6 0
+#endif
 #define A_BE 0x112233445566ull
 #define A_LE 0x665544332211ull
 #define B_BE 0x112233445567ull
@@ -57,12 +60,31 @@ int test_ftime(void *t) {
     p->millitm = (uint16_t)(clock_ms % 1000);
     return 0;
 }
-uint16_t *test_parse(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag) { return out; }
+static int in_receive_callback;
+uint16_t *test_parse(uint16_t *out, void *hl, const uint8_t *buf, uint32_t len, uint32_t flag) {
+#if WCP_V6
+    if (len >= 7 && buf[0] == 0x00 && buf[1] == 0x63) {
+        uint32_t n = (uint32_t)buf[5] | ((uint32_t)buf[6] << 8);
+        struct test_pnode node[3] = {{buf + 4, 1}, {buf + 5, 2}, {buf + 7, (uint16_t)n}};
+        if (len != n + 7)
+            printf("TEST FAIL malformed simulated RX\n");
+        for (uint32_t i = 0; i < nhandlers; i++)
+            if (handler_op[i] == 0x6300) {
+                in_receive_callback = 1;
+                handlers[i](handler, 0x6300, 3, node);
+                in_receive_callback = 0;
+            }
+    }
+#endif
+    return out;
+}
 void test_queue(void *hl, uint32_t code, uint32_t count, const void *params, char flag) {
     const struct hif_param *p = params;
     uint32_t i;
     if (hl != hl_mem)
         printf("TEST FAIL send used wrong HIF object\n");
+    if (in_receive_callback)
+        printf("TEST FAIL send inside receive callback\n");
     printf("EV tx op=0x%04x count=%u", code, count);
     if (count == 3) {
         printf(" inst=%u len=%u data=", *(const uint8_t *)p[0].ptr, *(const uint16_t *)p[1].ptr);
@@ -111,6 +133,15 @@ static void tick(uint32_t ms) {
     msg(0x6301, v, 1);
 }
 static void rx(const uint8_t *data, uint16_t n) {
+#if WCP_V6
+    uint8_t payload[3 + 48] = {0, (uint8_t)n, (uint8_t)(n >> 8)};
+    if (n > 48) {
+        printf("TEST FAIL oversized simulated RX\n");
+        return;
+    }
+    memcpy(payload + 3, data, n);
+    msg(0x6300, payload, 3u + n);
+#else
     static const uint8_t marker = 0;
     uint16_t len = n;
     struct test_pnode node[3] = {{&marker, 1}, {(const uint8_t *)&len, 2}, {data, n}};
@@ -118,6 +149,7 @@ static void rx(const uint8_t *data, uint16_t n) {
     for (i = 0; i < nhandlers; i++)
         if (handler_op[i] == 0x6300)
             handlers[i](handler, 0x6300, 3, node);
+#endif
 }
 static void step(const char *s) { printf("EV step %s\n", s); }
 
@@ -204,6 +236,57 @@ int main(int argc, char **argv) {
         rx(detection, sizeof(detection));
         for (i = 0; i < 5; i++)
             tick(800);
+    } else if (is("v6_link") || is("v6_invalid") || is("v6_retry") ||
+               is("v6_cap") || is("v6_teardown")) {
+        static const uint8_t detection[6] = {0xff, 0x55, 0x02, 0x00, 0xee, 0x10};
+        static const uint8_t synack[29] = {0xff, 0x5a, 0x00, 0x1d, 0xc0, 0xc0, 0x24, 0x00, 0xe6,
+                                           0x01, 0x7f, 0xff, 0xff, 0x07, 0xd0, 0x00, 0x16, 0x1e,
+                                           0x01, 0x01, 0x00, 0x02, 0x02, 0x01, 0x01, 0x03, 0x02,
+                                           0x01, 0x69};
+        static const uint8_t control[16] = {0xff, 0x5a, 0x00, 0x10, 0x40, 0x4e, 0x24, 0x01,
+                                            0xe4, 0x40, 0x40, 0x00, 0x06, 0x1d, 0x00, 0x5d};
+        uint8_t bad[29];
+        connected(A, 0, 2, 0);
+        step("connect");
+        wcp_connect(&dm_obj, 0x400, A_BE, 0x400, 0);
+        step("spp");
+        connected(A, 0, 1, 0);
+        if (is("v6_invalid")) {
+            step("early"); rx(synack, sizeof(synack));
+            step("short_detection"); rx(detection, 5);
+        }
+        if (is("v6_retry")) {
+            step("before_detect_retry"); tick(699);
+            step("detect_retry"); tick(1);
+        }
+        step("detection"); rx(detection, sizeof(detection));
+        if (is("v6_cap")) {
+            for (i = 0; i < 30; i++) tick(2000);
+        } else if (is("v6_teardown")) {
+            step("disconnect"); disconnected(A, 1, 0);
+            step("after_disconnect"); tick(3000);
+            step("reconnect"); connected(A, 0, 1, 0);
+        } else {
+            if (is("v6_retry")) {
+                step("before_syn_retry"); tick(1999);
+                step("syn_retry"); tick(1);
+            }
+            if (is("v6_invalid")) {
+                memcpy(bad, synack, sizeof(bad)); bad[8] ^= 1;
+                step("bad_checksum"); rx(bad, sizeof(bad));
+                memcpy(bad, synack, sizeof(bad)); bad[6] = 0x25; bad[8]--;
+                step("wrong_pan"); rx(bad, sizeof(bad));
+                memcpy(bad, synack, sizeof(bad)); bad[4] = 0x40; bad[8] += 0x80;
+                step("ack_only"); rx(bad, sizeof(bad));
+                memcpy(bad, synack, sizeof(bad)); bad[3] = 0x1e; bad[8]--;
+                step("wrong_length"); rx(bad, sizeof(bad));
+                step("short_header"); rx(synack, 8);
+            }
+            step("synack"); rx(synack, sizeof(synack));
+            step("control"); rx(control, sizeof(control));
+            step("duplicate_synack"); rx(synack, sizeof(synack));
+            step("after_link"); tick(5000);
+        }
     } else if (is("disconnect_idle")) {
         connected(A, 0, 2, 0);
         step("disconnect");

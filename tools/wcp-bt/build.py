@@ -34,7 +34,7 @@ SOURCE_ADFT = Path(__file__).with_name("wcp_adft.c")
 SOURCE_ADFC = Path(__file__).with_name("wcp_adfc.c")
 SOURCE_ADFE = Path(__file__).with_name("wcp_adfe.c")
 UPSTREAM_COMMIT = "80e9e0cb7dd387e2fb97b7f142c7b941430209ff"
-MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "probe-v4": 1, "probe-v5": 1, "restore": 2, "wmm": 3, "adf": 4, "adf2": 5, "adfw": 6, "adft": 7, "adfc": 8, "adfe": 9}
+MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "probe-v4": 1, "probe-v5": 1, "probe-v6": 1, "restore": 2, "wmm": 3, "adf": 4, "adf2": 5, "adfw": 6, "adft": 7, "adfc": 8, "adfe": 9}
 HOOKS_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOKS_V2 = {**HOOKS_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 HOOKS_V4 = {**HOOKS_V2, "WA_CONNECT_DEVICE": "wcp_connect"}
@@ -178,14 +178,16 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
              "-fno-slp-vectorize", "-fno-stack-protector", "-O2", "-ffunction-sections",
              "-Wall", "-Werror", f"-DWCP_MODE={MODES[mode]}",
              "-I", str(target_dir), "-I", str(upstream / "native/runtime")]
-    if mode in ("probe-v2", "probe-v3", "probe-v4", "probe-v5"):
+    if mode in ("probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6"):
         flags.append("-DWCP_V2=1")
-    if mode in ("probe-v3", "probe-v4", "probe-v5"):
+    if mode in ("probe-v3", "probe-v4", "probe-v5", "probe-v6"):
         flags.append("-DWCP_V3=1")
-    if mode in ("probe-v4", "probe-v5"):
+    if mode in ("probe-v4", "probe-v5", "probe-v6"):
         flags.append("-DWCP_V4=1")
-    if mode == "probe-v5":
+    if mode in ("probe-v5", "probe-v6"):
         flags.append("-DWCP_V5=1")
+    if mode == "probe-v6":
+        flags.append("-DWCP_V6=1")
     subprocess.run([clang, *flags, "-c", str(source), "-o", str(obj)], check=True)
     link(obj, binding_data["base"], linked, "wa")
     extension = linked.read_bytes()
@@ -247,11 +249,11 @@ def main() -> int:
             profile_path = PROFILE_ADFE if mode == "adfe" else \
                            PROFILE_ADF if mode in ("adf", "adf2", "adfw", "adft", "adfc") else \
                            PROFILE_WMM if mode == "wmm" else \
-                           PROFILE_V4 if mode in ("probe-v4", "probe-v5") else PROFILE_V3 if mode == "probe-v3" else \
+                           PROFILE_V4 if mode in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if mode == "probe-v3" else \
                            PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
             profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
             selected_hooks = HOOKS_ADFE if mode == "adfe" else HOOKS_WMM if mode == "wmm" else \
-                             HOOKS_V4 if mode in ("probe-v4", "probe-v5") else \
+                             HOOKS_V4 if mode in ("probe-v4", "probe-v5", "probe-v6") else \
                              HOOKS_V2 if mode in ("probe-v2", "probe-v3") else HOOKS_V1
             binding_data = binding(raw, profile, selected_hooks, Image, arm_bl_decode)
             build(mode, raw, args.upstream.resolve(), output, args.clang,

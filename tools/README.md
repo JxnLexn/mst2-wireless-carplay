@@ -14,7 +14,7 @@ The binary and any device logs stay outside this repository. A different firmwar
 
 ## Phase B2: offline Bluetooth prototype
 
-`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants, the three-hook C2 `probe-v2` and `probe-v3` variants, and the four-hook V4/V5 `probe-v4` and `probe-v5` variants. The public source reconstructs the documented B2, C2 v2/v3, V4, and V5 behavior from retained prototypes; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
+`wcp-bt/wcp_bt.c` contains the two-hook `probe` and `restore` variants, the three-hook C2 `probe-v2` and `probe-v3` variants, and the four-hook V4–V6 `probe-v4`, `probe-v5`, and `probe-v6` variants. The public source reconstructs the documented B2, C2 v2/v3, and V4–V6 behavior from retained prototypes; its compiled bytes differ from the historical vehicle binaries. `wcp-bt/build.py` builds a private patched copy from a user-supplied executable. It uses the unchanged upstream linker and patcher from MIB STD2 WirelessBridge commit `80e9e0cb7dd387e2fb97b7f142c7b941430209ff`. `wcp-bt/verify_patch.py` independently checks the program headers, original-byte changes, hook targets, extension calls, and HIF schema.
 
 The tested offline environment used Python with `pyelftools 0.32` and `capstone 5.0.3`, plus LLVM clang 23.1.7. Supply your own exact P0254 executable and a checkout of the pinned upstream commit. Choose a private output directory outside this repository:
 
@@ -274,6 +274,23 @@ python3 tools/wcp-bt/test_bt5.py
 ```
 
 The host test requires clang. `make_install.py --probe-mode probe-v5` prepares an offline file set when the build-output directory also contains a separately verified `restore` artifact. The tools do not connect to a vehicle. The [V5 preparation](../docs/experiments/phase-c/v5-offline-preparation.md) and [vehicle result](../docs/experiments/phase-c/v5-v2-vehicle-result.md) keep the reconstructed build and historical test evidence distinct.
+
+## Phase V6: Bluetooth iAP2 link handshake
+
+`probe-v6` retains V5's bounded outgoing SPP substitution and advances the Bluetooth iAP2 link through detection, SYN, SYN+ACK, and ACK. The receiver only queues the next step; transmission occurs after stock `ParseMessage` returns. It logs subsequent control traffic without answering identification requests. The same [P0254 four-hook profile](profiles/p0254t-wa-v4.json) applies.
+
+```sh
+python3 tools/wcp-bt/test_bt6.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v6-build --mode probe-v6
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v6-build/probe-v6
+```
+
+The host test requires clang and uses only synthetic peers and packets. `make_install.py --probe-mode probe-v6` can prepare an offline file set when a separately verified `restore` artifact is present. Building and checking these files does not access a vehicle. See the [V6 preparation](../docs/experiments/phase-c/v6-offline-preparation.md) and [vehicle result](../docs/experiments/phase-c/v6-v2-vehicle-result.md) for the evidence boundary.
 
 ## Phase O1: offline module image inspection
 

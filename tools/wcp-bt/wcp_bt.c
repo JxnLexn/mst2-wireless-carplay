@@ -5,6 +5,7 @@
  * WCP_V3 adds the C2 v3 bounded detection/SYN retry and HIF trace.
  * WCP_V4 adds a bounded outgoing SPP request after a stock connection request.
  * WCP_V5 substitutes SPP for one message-profile request instead.
+ * WCP_V6 completes detection, SYN, SYN+ACK, and ACK, then logs later traffic.
  * The HIF interface and parts of the registration pattern derive from
  * MIB STD2 WirelessBridge (Copyright (c) 2026 MIB STD2 WirelessBridge
  * contributors, MIT); see ../../third_party/mib-std2-wirelessbridge-LICENSE.
@@ -33,6 +34,9 @@
 #ifndef WCP_V5
 #define WCP_V5 0
 #endif
+#ifndef WCP_V6
+#define WCP_V6 0
+#endif
 #if WCP_V2 && WCP_MODE != 1
 #error "WCP_V2 requires WCP_MODE=1"
 #endif
@@ -44,6 +48,9 @@
 #endif
 #if WCP_V5 && !WCP_V4
 #error "WCP_V5 requires WCP_V4=1"
+#endif
+#if WCP_V6 && !WCP_V5
+#error "WCP_V6 requires WCP_V5=1"
 #endif
 
 #define OPC_APP_INIT 0x0401u
@@ -63,6 +70,12 @@
 #define RETRY_MS 700u
 #define MAX_SENDS 20u
 #define TRACE_MAX 300u
+#endif
+#if WCP_V6
+#define SYN_RETRY_MS 2000u
+#define SYN_PSN 0x24u
+enum { STAGE_DETECT, STAGE_SYN, STAGE_LINK };
+enum { PEND_NONE, PEND_SYN, PEND_ACK };
 #endif
 #if WCP_V4
 #define OUT_MAX 3u
@@ -111,6 +124,11 @@ static uint32_t g_hfp_up;
 static uint32_t g_out_count;
 static uint32_t g_out_ms;
 static uint32_t g_out_pending;
+#endif
+#if WCP_V6
+static uint32_t g_stage;
+static uint32_t g_pending;
+static uint8_t g_ack[9];
 #endif
 #endif
 
@@ -193,6 +211,56 @@ static void spp_send(void *hl, const uint8_t *data, uint16_t length) {
 }
 
 #if WCP_V3
+#if WCP_V6
+static int is_detect(const uint8_t *data, uint32_t length) {
+    if (length < sizeof(IAP2_DETECT))
+        return 0;
+    for (uint32_t i = 0; i < sizeof(IAP2_DETECT); i++)
+        if (data[i] != IAP2_DETECT[i])
+            return 0;
+    return 1;
+}
+
+static int is_synack(const uint8_t *data, uint32_t length) {
+    if (length < 9 || data[0] != 0xff || data[1] != 0x5a ||
+        (data[4] & 0xc0u) != 0xc0u || data[6] != SYN_PSN)
+        return 0;
+    uint32_t declared = ((uint32_t)data[2] << 8) | data[3];
+    if (declared != length)
+        return 0;
+    uint32_t sum = 0;
+    for (uint32_t i = 0; i < 9; i++)
+        sum += data[i];
+    return (sum & 0xffu) == 0;
+}
+
+static void send_packet(void *hl, const uint8_t *data, uint16_t length, const char *label) {
+    if (g_sends >= MAX_SENDS)
+        return;
+    g_sends++;
+    g_last_ms = now_ms();
+    spp_send(hl, data, length);
+    Log(hl, WAA_LOG_LEVEL, "WCP_BT: TX #%u %s (%u bytes) t=%u\n",
+        g_sends, label, length, g_last_ms);
+}
+
+/* A receive callback only records the next packet. The outer ParseMessage
+ * detour sends it once stock parsing and its callback have returned. */
+static void retry_tick(void *hl) {
+    if (!g_connected)
+        return;
+    uint32_t pending = g_pending;
+    g_pending = PEND_NONE;
+    if (pending == PEND_SYN)
+        send_packet(hl, IAP2_SYN, sizeof(IAP2_SYN), "link SYN");
+    else if (pending == PEND_ACK)
+        send_packet(hl, g_ack, sizeof(g_ack), "link ACK");
+    else if (g_stage == STAGE_DETECT && now_ms() - g_last_ms >= RETRY_MS)
+        send_packet(hl, IAP2_DETECT, sizeof(IAP2_DETECT), "iAP2 detection");
+    else if (g_stage == STAGE_SYN && now_ms() - g_last_ms >= SYN_RETRY_MS)
+        send_packet(hl, IAP2_SYN, sizeof(IAP2_SYN), "link SYN");
+}
+#else
 /* Even packet numbers send detection, odd ones send the fixed link SYN. */
 static void send_next(void *hl) {
     uint32_t n = g_sends++;
@@ -212,9 +280,14 @@ static void retry_tick(void *hl) {
     if (now_ms() - g_last_ms >= RETRY_MS)
         send_next(hl);
 }
+#endif
 
 static void trace_hif(void *hl, uint32_t opcode, const uint8_t *data, uint32_t length) {
     char text[2 * LOG_HEX_MAX + 1];
+#if WCP_V6
+    if ((opcode & 0xf000u) != 0x6000u)
+        return;
+#endif
     if (!g_trace_left)
         return;
     g_trace_left--;
@@ -242,6 +315,26 @@ static void rx_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) 
     hex(text, data, length < LOG_HEX_MAX ? length : LOG_HEX_MAX);
     Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: RX packets=%u length=%u total=%u data=%s%s\n",
         g_rx_packets, length, g_rx_bytes, text, length > LOG_HEX_MAX ? "..." : "");
+#if WCP_V6
+    if (!g_connected || g_pending)
+        return;
+    if (g_stage == STAGE_DETECT && is_detect(data, length)) {
+        g_stage = STAGE_SYN;
+        g_pending = PEND_SYN;
+        Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: detection answered; queue link SYN\n");
+    } else if (g_stage == STAGE_SYN && is_synack(data, length)) {
+        uint32_t sum = 0;
+        g_ack[0] = 0xff; g_ack[1] = 0x5a; g_ack[2] = 0;
+        g_ack[3] = 9; g_ack[4] = 0x40; g_ack[5] = SYN_PSN;
+        g_ack[6] = data[5]; g_ack[7] = 0;
+        for (uint32_t i = 0; i < 8; i++)
+            sum += g_ack[i];
+        g_ack[8] = (uint8_t)(0u - sum);
+        g_stage = STAGE_LINK;
+        g_pending = PEND_ACK;
+        Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: SYN+ACK psn=0x%02x; queue link ACK\n", data[5]);
+    }
+#endif
 }
 
 static void flow_cb(void *ctx, uint32_t opcode, uint32_t count, const void *node) {
@@ -299,9 +392,17 @@ static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t l
             g_rx_packets = g_rx_bytes = 0;
 #if WCP_V3
             g_sends = 0;
+#if WCP_V6
+            g_stage = STAGE_DETECT;
+            g_pending = PEND_NONE;
+#endif
             g_trace_left = TRACE_MAX;
             g_trace_no = 0;
+#if WCP_V6
+            send_packet(hl, IAP2_DETECT, sizeof(IAP2_DETECT), "iAP2 detection");
+#else
             send_next(hl);
+#endif
 #else
             spp_send(hl, IAP2_DETECT, sizeof(IAP2_DETECT));
 #endif
@@ -321,8 +422,15 @@ static void lifecycle(void *hl, uint32_t opcode, const uint8_t *data, uint32_t l
             g_out_pending = 0;
         }
 #endif
-        if (function == FUNCTION_SPP && data[12] == g_instance)
+        if (function == FUNCTION_SPP && data[12] == g_instance) {
             g_connected = 0;
+#if WCP_V6
+            g_pending = PEND_NONE;
+            Log(hl, WAA_LOG_LEVEL,
+                "WCP_BT: session ended; RX %u packets/%u bytes, TX %u, stage %u\n",
+                g_rx_packets, g_rx_bytes, g_sends, g_stage);
+#endif
+        }
     }
 }
 #endif
