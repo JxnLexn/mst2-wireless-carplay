@@ -1,4 +1,4 @@
-# Research timeline through 5 December 2026
+# Research timeline through 10 December 2026
 
 This index preserves the original chronological order and experiment IDs. The [README phase map](../README.md#phase-map) gives a shorter overview. Dates in the entries refer to the historical work; publication commits have their own dates.
 
@@ -118,3 +118,13 @@ This index preserves the original chronological order and experiment IDs. The [R
 - [Phase S O5: optional Started status](experiments/phase-s/s-o5-started-display.md) — separate session startup from HMI display and recent-device persistence, 5 December 2026.
 - [Phase S: first offline SAL library](experiments/phase-s/s-offline-library-build.md) — build the guarded SAL prototype and verify host, static, and QEMU simulations, 5 December 2026.
 - [Phase S: one-boot SAL selector](experiments/phase-s/s-install-gate-offline.md) — prepare inactive configuration variants and test the stock fallback, 5 December 2026.
+- [Phase S0–S3: first vehicle integration](experiments/phase-s/s0-s3-vehicle-validation.md) — verify the original SAL, inactive start selector, preload and runtime hooks; identify the wrong normal-teardown target, 6 December 2026.
+- [Part P B1–B5: pairing, TXT and invitation](experiments/phase-p/p-b1-b5-offline-build.md) — build and check the receiver-side socket, Bonjour and invitation paths offline, 6 December 2026.
+- [Phase S5/S6: future vehicle gates](experiments/phase-s/s5-s6-offline-preparation.md) — stage the combined library, check exception unwinding and invitation behavior in QNX, 6 December 2026.
+- [F2/E5 and P2b: media path](experiments/phase-p/p2b-media-path-offline.md) — prepare separate Mac-relay and future MIB media translation and run host and QNX guest checks, 9 December 2026.
+- [SAL selector recovery analysis](experiments/phase-s/recovery-path-analysis.md) — trace the bounded automatic restart sequence and possible green-menu rollback route without inducing a vehicle failure, 9 December 2026.
+- [Phase U0/U1 and S3b: revised hooks](experiments/phase-s/s3b-vehicle-validation.md) — stage the corrected library and observe normal teardown in three wired vehicle controls, 10 December 2026.
+- [Phase S4: first wireless SAL session](experiments/phase-s/s4-mac-relay-first-session.md) — reach screen setup and clean teardown while the HMI takes the display back, 10 December 2026.
+- [Phase S4c: sustained MIB session](experiments/phase-s/s4c-vehicle-session.md) — hold image, touch/rotary control, music and Siri through the Mac relay, 10 December 2026.
+- [Phase S4b: wireless iPhone and Golf picture](experiments/phase-s/s4b-wireless-picture.md) — show CarPlay picture and controls over Golf Wi-Fi, isolate the missing audio stream, 10 December 2026.
+- [H14 and S4d/e: audio preparation](experiments/phase-s/h14-audio-preparation.md) — identify the iOS audio-format error and prepare response variants and conditional AAC translation offline, 10 December 2026.

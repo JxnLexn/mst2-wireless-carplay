@@ -193,6 +193,10 @@ The synthetic relay test passes 25 checks. The receiver probe needs macOS `dns-s
 
 [`wcp-sal/`](wcp-sal/README.md) contains the historical offline SAL library, host/QEMU fixtures, a one-boot selector, and an offline installation-file generator. The [build report](../docs/experiments/phase-s/s-offline-library-build.md) and [gate report](../docs/experiments/phase-s/s-install-gate-offline.md) separate source tests from vehicle evidence. The first A-hook address in this archived source was corrected after 5 December; this snapshot is not a vehicle-ready release.
 
+## Later S/P research through 10 December
+
+The [S0–S3 vehicle record](../docs/experiments/phase-s/s0-s3-vehicle-validation.md), [Part P B1–B5 build](../docs/experiments/phase-p/p-b1-b5-offline-build.md), [P2b media work](../docs/experiments/phase-p/p2b-media-path-offline.md), and [S4c/S4b vehicle results](../docs/research-timeline.md) document later revisions. The corrected Part S library, combined Part S/Part P library, updated Mac media relay, and vehicle-specific test runner from those stages are **not** contained in the public tool snapshot. The commands above exercise earlier source revisions and do not reproduce the 10 December vehicle result.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
