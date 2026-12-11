@@ -1,7 +1,7 @@
 # MST2 Wireless CarPlay
 
 > [!IMPORTANT]
-> **Latest vehicle result · 10 December 2026:** The iPhone connected over the Golf's Wi-Fi, and CarPlay video and controls appeared on the MIB display. A Mac still handled the invitation, pairing, and video relay. **Working on:** wireless audio compatibility and moving the relay into the MIB. The research record now covers work through 10 December.
+> **Latest vehicle result · 11 December 2026 (S6a):** In a staged test with a brief USB CarPlay prelude, the Golf's MIB announced its receiver, invited the iPhone, and ran a wireless session without a Mac. Picture, music, Siri, and a phone call worked, including the vehicle microphone for Siri and the call. **Working on:** switching an active wireless session to USB when the iPhone is plugged in, and further reliability checks. After the one-boot test, a button restart selected the original services. Detailed public reports cover work through 10 December.
 
 Independent research into adding adapter-free Wireless CarPlay to the USB-only MIB2 Standard (MST2) head unit in a 2016 Volkswagen Golf 7 Variant. The approach reuses its built-in Wi-Fi module, which supports hotspot and client modes.
 
@@ -28,7 +28,7 @@ Scope: the vehicle and software version listed above.
 | Wireless audio | No audio stream was established in S4b. iOS diagnostics point to receiver audio-format negotiation; alternative responses and conditional AAC translation were prepared offline. | [H14](docs/experiments/phase-s/h14-audio-preparation.md) |
 | Integrated MIB path | Part P and media translation passed host and QNX guest checks; the combined library's S5/S6 vehicle stages remained future work at this cutoff. | [B1–B5](docs/experiments/phase-p/p-b1-b5-offline-build.md) · [P2b](docs/experiments/phase-p/p2b-media-path-offline.md) |
 
-The current vehicle prototype uses a Mac as an active participant. The next integration milestone is to move its pairing and media work into the MIB.
+At this 10 December documentation cutoff, the Mac handled invitation, pairing, and media relay. The newer S6a vehicle result is summarized in the status banner above; its detailed report is pending.
 
 ## Safety
 
