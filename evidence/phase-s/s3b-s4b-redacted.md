@@ -2,6 +2,8 @@
 
 The following sequences are condensed from the 10 December test record. Device identity, private paths, network identifiers, timestamps, keys, payloads, and full logs remain private. These are annotated event summaries, not byte-for-byte copies of the original captures.
 
+The separate [redacted SAL excerpt](s4c-s4b-sal-redacted.log) preserves selected original log lines from S4c and S4b, with timestamps and socket descriptors removed.
+
 ```text
 S3b  USB run 1: R w=0 -> G usb=1 -> A w=0 -> finalized -> Idle
 S3b  USB run 2: R w=0 -> G usb=1 -> A w=0 -> finalized -> Idle

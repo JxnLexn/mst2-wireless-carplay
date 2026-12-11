@@ -1,0 +1,39 @@
+# Selected original SAL-library log lines, 10 December 2026.
+# Timestamps and socket descriptors removed. Vehicle identity and raw traffic excluded.
+# Sections are excerpts from separate S4c and S4b runs, not a continuous capture.
+
+S4c:
+wcp: init patch=1 sal=1 started=1
+wcp: R w=0
+wcp: G w=0 eap0=0 usb=1
+wcp: A w=0 g=0
+accept: W fd=<REDACTED>
+wcp: W angenommen, Connected
+hmi: Zustand 3 Methode 3 bereit=1
+wcp: R w=1
+wcp: R erhalten, W freigegeben
+wcp: G w=1 eap0=1 usb=0
+wcp: G ruft requestInitIAP2Connection
+mgr: requestInitIAP2Connection zurueck, eap0=0
+hmi: Zustand 4 Methode 3 bereit=1
+wcp: A w=1 g=1
+mgr: requestStopIAP2Connection bereit=1
+hmi: Zustand 1 Methode 2 bereit=1
+
+S4b:
+wcp: init patch=1 sal=1 started=1
+wcp: R w=0
+wcp: G w=0 eap0=0 usb=1
+wcp: A w=0 g=0
+accept: W fd=<REDACTED>
+wcp: W angenommen, Connected
+hmi: Zustand 3 Methode 3 bereit=1
+wcp: R w=1
+wcp: R erhalten, W freigegeben
+wcp: G w=1 eap0=1 usb=0
+wcp: G ruft requestInitIAP2Connection
+mgr: requestInitIAP2Connection zurueck, eap0=0
+hmi: Zustand 4 Methode 3 bereit=1
+wcp: A w=1 g=1
+mgr: requestStopIAP2Connection bereit=1
+hmi: Zustand 1 Methode 2 bereit=1
