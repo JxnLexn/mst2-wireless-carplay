@@ -121,6 +121,23 @@ python3 tools/wcp-bt/test_bt7b2.py
 
 The host test uses a synthetic certificate and a signature derived from its synthetic challenge. It checks 160 cases, including exact packet decoding, two radio chunks, malformed challenges, retry and job limits, and error paths that send nothing. The [offline report](../docs/experiments/phase-c/v7b2-offline-preparation.md) distinguishes this reconstruction from the historical vehicle artifact. To prepare an inactive file set, select `--probe-mode probe-v7b2` and supply a separately built `restore` artifact.
 
+## Phase V7c-1: offline Wi-Fi handoff prebuild
+
+[`wcp-bt/wcp_bt_v7c1.c`](wcp-bt/wcp_bt_v7c1.c) adds a bounded Wi-Fi handoff sequence after Bluetooth MFi authentication. The SSID and passphrase come from the installed configuration at runtime; the public host test uses synthetic values. At this historical step the source was built and checked offline. It had not been staged on the vehicle.
+
+```sh
+python3 tools/wcp-bt/test_bt7c1.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7c1-build --mode probe-v7c1
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7c1-build/probe-v7c1
+```
+
+The synthetic host test passes 183 checks. The [historical report](../docs/experiments/phase-c/v7c1-offline-prebuild.md) separates this preparation from subsequent vehicle evidence. Keep any built executable outside the public repository.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.

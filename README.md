@@ -90,6 +90,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7b-1c: combined register read](docs/experiments/phase-c/v7b1c-offline-preparation.md) — build and verify the corrected `SENDRECV` form offline, 23 November 2026.
 - [Phase V7c: post-authentication handoff plan](docs/experiments/phase-c/v7c-handoff-plan.md) — define the Wi-Fi configuration and receiver-discovery questions before a vehicle run, 4 December 2026.
 - [Phase V7b-2: offline Bluetooth authentication](docs/experiments/phase-c/v7b2-offline-preparation.md) — construct bounded certificate and fresh-challenge responses, 4 December 2026.
+- [Phase V7c-1: offline Wi-Fi handoff prebuild](docs/experiments/phase-c/v7c1-offline-prebuild.md) — prepare the post-authentication messages with synthetic data before the V7b-2 vehicle run, 4 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
