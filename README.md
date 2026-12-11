@@ -106,6 +106,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase G: receiver feature analysis](docs/experiments/phase-g/receiver-feature-analysis.md) — trace stock Bonjour features, missing pairing support, and candidate preload hooks, 5 December 2026.
 - [Phase G: QNX preload feasibility](docs/experiments/phase-g/qnx-preload-feasibility.md) — build a generic QNX ARM `.so` with clang/lld and map receiver hook points offline, 5 December 2026.
 - [Phase G: QNX preload runtime check](docs/experiments/phase-g/qnx-preload-runtime.md) — confirm the generic constructor, symbol override, and `RTLD_NEXT` in an isolated QNX 6.5 QEMU guest, 5 December 2026.
+- [Phase G0–G1: stock check and one-boot activation](docs/experiments/phase-g/g0-g1-staging.md) — verify the original adapter and start the prepared V7c-1 probe, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
