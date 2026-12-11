@@ -124,6 +124,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase F9: SAL USB initialization dependency](docs/experiments/phase-s/f9-sal-usb-initialization.md) — identify the USB-only service creation and compare S1–S3 ways to prepare a wireless session, 5 December 2026.
 - [Phase S1: SAL message path and guard design](docs/experiments/phase-s/s1-sal-message-path.md) — trace manager-thread initialization and draft a null-pointer guard, 5 December 2026.
 - [Phase S1: QNX runtime text patch](docs/experiments/phase-s/s1-qnx-runtime-patch.md) — compare three process-local patch methods in QNX 6.5 QEMU, 5 December 2026.
+- [Phase S1: HMI start trigger](docs/experiments/phase-s/s1-hmi-start-trigger.md) — identify the USB Connected → startService sequence and three wireless startup routes, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
