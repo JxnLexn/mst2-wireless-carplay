@@ -88,6 +88,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7b-1b V3: return to stock](docs/experiments/phase-c/v7b1b-v3-return.md) — confirm the original adapter selected after the comparison boot, 23 November 2026.
 - [After V7b-1b: I²C call-form analysis](docs/experiments/phase-c/v7b1b-eio-call-form.md) — trace the first-transfer `EIO` to the register-selection request format, 23 November 2026.
 - [Phase V7b-1c: combined register read](docs/experiments/phase-c/v7b1c-offline-preparation.md) — build and verify the corrected `SENDRECV` form offline, 23 November 2026.
+- [Phase V7c: post-authentication handoff plan](docs/experiments/phase-c/v7c-handoff-plan.md) — define the Wi-Fi configuration and receiver-discovery questions before a vehicle run, 4 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
