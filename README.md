@@ -132,6 +132,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase S: S0–S7 library plan](docs/experiments/phase-s/s0-s7-library-plan.md) — stage SAL integration before native pairing, with separate read-only and one-boot gates, 5 December 2026.
 - [Phase S O1/O4: USB and iAP2 checks](docs/experiments/phase-s/s-o1-o4-usb-and-connect.md) — trace immediate missing-endpoint failure and define USB ownership checks, 5 December 2026.
 - [Phase S O2/O3: manager reset and access](docs/experiments/phase-s/s-o2-o3-manager-reset.md) — map abandoned-start recovery and the manager state pointer, 5 December 2026.
+- [Phase S O5: optional Started status](docs/experiments/phase-s/s-o5-started-display.md) — separate session startup from HMI display and recent-device persistence, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
