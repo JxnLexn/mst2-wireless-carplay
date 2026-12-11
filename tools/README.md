@@ -138,6 +138,23 @@ python3 tools/wcp-bt/test_bt7c1.py
 
 The synthetic host test passes 183 checks. The [historical report](../docs/experiments/phase-c/v7c1-offline-prebuild.md) separates this preparation from subsequent vehicle evidence. Keep any built executable outside the public repository.
 
+## Phase V7b-2a: serialized radio transfers
+
+[`wcp-bt/wcp_bt_v7b2a.c`](wcp-bt/wcp_bt_v7b2a.c) adds confirmation-gated `0x6200` transfers to the Bluetooth MFi authentication probe. The host fixture rejects a second transfer before the first is confirmed, reproducing the status-7 failure seen in the preceding vehicle run. Its certificate, challenge, Wi-Fi name, and passphrase are synthetic.
+
+```sh
+python3 tools/wcp-bt/test_bt7b2a.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7b2a-build --mode probe-v7b2a
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7b2a-build/probe-v7b2a
+```
+
+The host test passes 187 checks. The [historical offline report](../docs/experiments/phase-c/v7b2a-offline-sequencing.md) records the change and its limits. Any built executable must stay outside the public repository.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.

@@ -93,6 +93,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7c-1: offline Wi-Fi handoff prebuild](docs/experiments/phase-c/v7c1-offline-prebuild.md) — prepare the post-authentication messages with synthetic data before the V7b-2 vehicle run, 4 December 2026.
 - [Phase V7b-2 V0–V1: inactive staging](docs/experiments/phase-c/v7b2-v0-v1-staging.md) — verify the stock adapter and stage the authentication probe without starting it, 5 December 2026.
 - [Phase V7b-2 V2–V3: radio transfer result](docs/experiments/phase-c/v7b2-v2-v3-radio-result.md) — read the MFi certificate over Bluetooth, identify a second-chunk send-sequencing failure, and return to stock, 5 December 2026.
+- [Phase V7b-2a: offline send sequencing](docs/experiments/phase-c/v7b2a-offline-sequencing.md) — wait for each radio confirmation before sending the next chunk, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
