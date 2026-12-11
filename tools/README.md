@@ -136,7 +136,7 @@ python3 tools/wcp-bt/test_bt7c1.py
   --artifact-dir /path/to/new-private-v7c1-build/probe-v7c1
 ```
 
-The synthetic host test passes 183 checks. The [historical report](../docs/experiments/phase-c/v7c1-offline-prebuild.md) separates this preparation from subsequent vehicle evidence. Keep any built executable outside the public repository.
+The synthetic host test passed 183 checks at the original prebuild. After the V7b-2a send-path correction and replay were added, it passes 196 checks. The [prebuild report](../docs/experiments/phase-c/v7c1-offline-prebuild.md) and [replay report](../docs/experiments/phase-c/v7c1-offline-replay.md) preserve that chronology. Keep any built executable outside the public repository.
 
 ## Phase V7b-2a: serialized radio transfers
 
@@ -153,7 +153,7 @@ python3 tools/wcp-bt/test_bt7b2a.py
   --artifact-dir /path/to/new-private-v7b2a-build/probe-v7b2a
 ```
 
-The host test passes 187 checks. The [historical offline report](../docs/experiments/phase-c/v7b2a-offline-sequencing.md) records the change and its limits. Any built executable must stay outside the public repository.
+The host test passed 187 checks when V7b-2a was prepared. Its later V7c-1 replay extension brings the current suite to 196 checks. The [historical offline report](../docs/experiments/phase-c/v7b2a-offline-sequencing.md) records the earlier result. Any built executable must stay outside the public repository.
 
 ## Phase C0–C1: inactive start gate
 

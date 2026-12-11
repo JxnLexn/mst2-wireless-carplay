@@ -834,6 +834,44 @@ int main(int argc, char **argv) {
             tick(1000);
             disconnected(A, 1, 0);
         }
+    } else if (is("v7cecht")) {
+        /* Synthetic replay of the message order observed after AA05 on 5 December. */
+        static const uint8_t chal[20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};
+        static const uint8_t uuid[16] = {0};
+        static const uint8_t zeit[8] = {0};
+        static const uint8_t de[3] = {'d', 'e', 0};
+        static const uint8_t one[1] = {1};
+        static const uint8_t name[7] = {'i', 'P', 'h', 'o', 'n', 'e', 0};
+        link_up(detect, synack);
+        ctl(0xc1, 0x24, 1, 0x1d00);
+        ack(0xc1, 0x25);
+        ctl(0xc2, 0x25, 1, 0x1d02);
+        ctl(0xc3, 0x25, 1, 0xaa00);
+        ack(0xc3, 0x26);
+        ctlp(0xc4, 0x26, 1, 0xaa02, chal, 20);
+        ack(0xc4, 0x27);
+        step("ok");
+        ctl(0xc5, 0x27, 1, 0xaa05);
+        step("uuid");
+        ctlp(0xc6, 0x27, 1, 0x4e0c, uuid, 16);
+        step("frage");
+        ctl(0xc7, 0x28, 1, 0x5702);
+        step("zeit");
+        ctlp(0xc8, 0x28, 1, 0x4e0b, zeit, 8);
+        step("sprache");
+        ctlp(0xc9, 0x29, 1, 0x4e0a, de, 3);
+        step("status");
+        ctlp(0xca, 0x29, 1, 0x4e0d, one, 1);
+        step("name");
+        ctlp(0xcb, 0x2a, 1, 0x4e09, name, 7);
+        step("frage2");
+        ctl(0xcc, 0x2a, 1, 0x5702);
+        step("ack2b");
+        ack(0xcc, 0x2b);
+        step("t3000");
+        tick(3000);
+        step("ende");
+        disconnected(A, 1, 0);
     } else if (is("v7c")) {
 
         static const uint8_t chal[20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};

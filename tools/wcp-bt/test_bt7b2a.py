@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+SOURCE_FILE = "wcp_bt_v7b2a.c"
 DETECT = "ff550200ee10"
 SYN = "ff5a001d80240000e60101100007d000161e0101000202010103020" + "1d5"
 A_BE, A_LE, B_BE = "112233445566", "665544332211", "112233445567"
@@ -31,7 +32,7 @@ def build(tmp, extra=()):
     exe = tmp / ("bt4_host" + "".join(x.replace("=", "_").lstrip("-") for x in extra))
     subprocess.run(["clang", "-std=c11", "-Wall", "-Werror", "-Wno-unused-function", "-DWCP_MODE=1",
                     "-DWCP_HOSTTEST", *extra, "-I", str(HERE / "test/v7b2a"),
-                    str(HERE / "wcp_bt_v7b2a.c"), str(HERE / "test/v7b2a/bt7b2a_host.c"), "-o", str(exe)], check=True)
+                    str(HERE / SOURCE_FILE), str(HERE / "test/v7b2a/bt7b2a_host.c"), "-o", str(exe)], check=True)
     return exe
 
 
@@ -754,6 +755,34 @@ def main():
     ph = phone(events(out), "ok")
     case("v7ckurz: mit vollständigen Angaben 0xAA05 -> ACK und 4E01", ok and len(ph) == 2
          and ctrl_of(ph[1], 0x25, 0xc1)[0] == 0x4E01)
+
+    # Replay the message order observed after AA05 on the vehicle.
+    ok, out = run(exe7c, "v7cecht")
+    evs = events(out)
+
+    def only(st, psn, pan):
+        return [is_ack(b, psn, pan) for b in phone(evs, st)] == [True]
+
+    ph = pd(evs, "ok")
+    case("replay: AA05 sends 4E01", ok and len(ph) == 1 and ctrl_of(ph[0], 0x28, 0xc5)[0] == 0x4E01)
+    case("replay: 4E0C is acknowledged while 4E01 is open", only("uuid", 0x28, 0xc6))
+    ph = pd(evs, "frage")
+    case("replay: 5702 queues 5703 and sends 4E03", len(ph) == 1 and
+         ctrl_of(ph[0], 0x29, 0xc7) == (0x4E03, [(0, b"\x00\x03")]))
+    case("replay: 4E0B is acknowledged while 4E03 is open", only("zeit", 0x29, 0xc8))
+    ph = pd(evs, "sprache")
+    case("replay: 4E0A releases the Wi-Fi configuration reply", len(ph) == 1 and
+         ctrl_of(ph[0], 0x2a, 0xc9) == want5703)
+    case("replay: 4E0D and 4E09 are acknowledged", only("status", 0x2a, 0xca) and
+         only("name", 0x2a, 0xcb))
+    ph = pd(evs, "frage2")
+    case("replay: second 5702 gets second 5703", len(ph) == 1 and
+         ctrl_of(ph[0], 0x2b, 0xcc) == want5703)
+    case("replay: send queue drains without radio rejection", after(evs, "ack2b") == [] and
+         after(evs, "t3000") == [] and "EV module rejected (" not in out and
+         "V7c-1: 4E01 1, 4E03 1, 5702 2, 5703 2, 4E0E 0, 4E0D 1 (last 1)" in out)
+    logs = "\n".join(l for l in out.splitlines() if l.startswith("WCP_BT"))
+    case("replay: no Wi-Fi credentials in logs", not any(x in logs for x in SECRETS))
 
     ok, out = run(exe, "trennenohne")
     case("trennenohne: ohne SPP-Sitzung 0x23 unverändert", ok and after(events(out), "trennen") == ["disconnect fn=0x23 inst=0"])

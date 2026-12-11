@@ -1,11 +1,11 @@
-/* Phase V7c-1 Wi-Fi handoff MFi coprocessor probe for P0254T.
+/* Phase V7c-1 Wi-Fi handoff after serialized Bluetooth MFi authentication for P0254T.
  * Reconstructed from the retained historical prototype. The HIF interface
  * and registration pattern adapt MIB STD2 WirelessBridge (Copyright (c) 2026
  * MIB STD2 WirelessBridge contributors, MIT); see
  * ../../third_party/mib-std2-wirelessbridge-LICENSE. Original additions are
  * covered by this repository's license.
- * Certificate and signature are obtained from the unit at runtime and sent
- * to the paired phone only during the probe; they are not embedded here.
+ * Certificate and signature come from the unit at runtime and are sent
+ * only to the paired phone during the probe; they are not embedded here.
  */
 #define WAA_ROLE_WA
 #include <stdint.h>
@@ -51,6 +51,7 @@
 #ifndef TX_CHUNK
 #define TX_CHUNK 667u
 #endif
+#define TX_WAIT_MS 2000u
 #define PUMP_BATCH 4u
 #define CFG_FIELD 64u
 #define CFG_LINE 160u
@@ -113,6 +114,8 @@ static uint32_t g_syn_now;
 static uint32_t g_ack_pending;
 static uint32_t g_my_psn, g_peer_psn;
 static uint32_t g_flow, g_tx_error, g_stop;
+
+static uint32_t g_tx_wait, g_tx_wait_ms;
 static uint8_t g_rx[RX_MAX];
 static uint32_t g_rx_len;
 static uint8_t g_out[PKT_MAX];
@@ -505,7 +508,11 @@ static void link_header(uint8_t *p, uint32_t len, uint32_t ctrl, uint32_t psn, u
 
 static void pump(void *hl) {
     uint32_t n, batch = 0;
-    while (g_out_off < g_out_len && !g_flow && !g_tx_error && batch++ < PUMP_BATCH) {
+    if (g_tx_wait && !g_tx_error && now_ms() - g_tx_wait_ms >= TX_WAIT_MS) {
+        g_tx_error = 1;
+        Log(hl, WAA_LOG_LEVEL, "WCP_BT: no TX confirmation after %u ms; stopping transmission\n", TX_WAIT_MS);
+    }
+    while (g_out_off < g_out_len && !g_flow && !g_tx_error && !g_tx_wait && batch++ < PUMP_BATCH) {
         if (g_sends >= MAX_SENDS) {
             if (!g_cap_logged)
                 Log(hl, WAA_LOG_LEVEL, "WCP_BT: send limit %u reached; stopping\n", MAX_SENDS);
@@ -516,6 +523,8 @@ static void pump(void *hl) {
         if (n > TX_CHUNK)
             n = TX_CHUNK;
         g_sends++;
+        g_tx_wait = 1;
+        g_tx_wait_ms = now_ms();
         spp_send(hl, g_out + g_out_off, (uint16_t)n);
         if (n < g_out_len)
             Log(hl, WAA_LOG_LEVEL, "WCP_BT: TX #%u chunk %u+%u/%u\n", g_sends, g_out_off, n, g_out_len);
@@ -1028,7 +1037,7 @@ static void on_control(void *hl, const uint8_t *p, uint32_t n) {
         if (g_instance != 0)
             why = "not on foreign SPP instance";
         else if (g_cert_sess)
-            why = "certificate already pending in this session";
+            why = "already pending in this session";
         else if (g_job != JOB_NONE)
             why = "chip busy";
         else if (g_jobs >= CHIP_JOBS)
@@ -1261,6 +1270,7 @@ static void tx_cfm_cb(void *ctx, uint32_t opcode, uint32_t count, const void *no
         p0 ? p0[0] : -1, p1 ? p1[0] : -1);
     if (g_job != JOB_NONE)
         g_job_cfm = 1;
+    g_tx_wait = 0;
     if (p1 && p1[0] && g_connected) {
         g_tx_error = 1;
         Log(HL_OF(ctx), WAA_LOG_LEVEL, "WCP_BT: send error; stopping transmission\n");
@@ -1316,7 +1326,7 @@ static void lifecycle(void *hl, uint32_t opcode, const uint8_t *p, uint32_t n) {
         g_syn_now = g_ack_pending = 0;
         g_my_psn = SYN_PSN;
         g_peer_psn = 0;
-        g_flow = g_tx_error = g_stop = 0;
+        g_flow = g_tx_error = g_stop = g_tx_wait = 0;
         g_rx_len = g_out_len = g_out_off = 0;
         g_data_state = DATA_NONE;
         g_data_tries = 0;
@@ -1383,7 +1393,7 @@ static void wcp_register(void *handler) {
 #if WCP_V7C
     {
         uint32_t wm = err ? 0x1fu : wifi_prepare();
-        Log(hl, WAA_LOG_LEVEL, "WCP_BT: V7c-1, WLAN-Angaben fehlend 0x%x, Sicherheit %u, Kanal %u\n", wm,
+        Log(hl, WAA_LOG_LEVEL, "WCP_BT: V7c-1, Wi-Fi fields missing 0x%x, security %u, channel %u\n", wm,
             g_wifi_sec, g_wifi_chan);
     }
 #endif
