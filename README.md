@@ -119,6 +119,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase P1: Mac relay and test plan](docs/experiments/phase-p/p1-relay-offline-plan.md) — build and test plaintext relay to the stock receiver before vehicle trials, 5 December 2026.
 - [Phase P1 H0–H1: stock receiver through RECORD](docs/experiments/phase-p/p1-h0-h1-relay-result.md) — verify MFi-SAP, first SETUP, `/info`, and RECORD over the Mac relay before an immediate iPhone teardown, 5 December 2026.
 - [Phase P1 H1: missing HID devices](docs/experiments/phase-p/p1-h1-ios-hid.md) — locate the iOS activation failure after RECORD and form the H1b timing hypothesis, 5 December 2026.
+- [Phase P1 H1b: MIB restart after SETUP](docs/experiments/phase-p/p1-h1b-mib-restart.md) — observe the restart even after HID teardown and pause further relay runs for read-only diagnosis, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
