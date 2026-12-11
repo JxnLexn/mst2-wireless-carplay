@@ -130,6 +130,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase S1: wireless teardown](docs/experiments/phase-s/s1-wireless-teardown.md) — identify missing HMI and iAP2 cleanup, with a later correction to the candidate hook address, 5 December 2026.
 - [Phase S1: fixed iAP2 endpoint](docs/experiments/phase-s/s1-iap2-service-path.md) — distinguish the mm-ipod service path from the HMI device ID, 5 December 2026.
 - [Phase S: S0–S7 library plan](docs/experiments/phase-s/s0-s7-library-plan.md) — stage SAL integration before native pairing, with separate read-only and one-boot gates, 5 December 2026.
+- [Phase S O1/O4: USB and iAP2 checks](docs/experiments/phase-s/s-o1-o4-usb-and-connect.md) — trace immediate missing-endpoint failure and define USB ownership checks, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
