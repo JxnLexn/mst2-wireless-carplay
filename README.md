@@ -30,6 +30,85 @@ Scope: the vehicle and software version listed above.
 
 At this 10 December documentation cutoff, the Mac handled invitation, pairing, and media relay. The newer S6a vehicle result is summarized in the status banner above; its detailed report is pending.
 
+## How the prototype works
+
+These diagrams show the S6a vehicle prototype tested on 11 December 2026. The test used a brief USB CarPlay prelude before the wireless session. Its later wireless session ran on the MIB without a Mac.
+
+### From iPhone to the MIB display
+
+```mermaid
+flowchart TB
+    phone["iPhone"]
+
+    subgraph mib["Golf MIB2 Standard"]
+        direction TB
+        radio["Wireless adapter + built-in UGZZF radio<br/>Bluetooth iAP2, Wi-Fi hotspot"]
+        discovery["wcp_sp.so<br/>Bonjour announcement + iPhone invitation"]
+        session["wcp_sp.so<br/>Pairing, control channel, media translation"]
+        receiver["Existing CarPlay / AirPlay plug-in"]
+        display["HMI + display + vehicle controls"]
+        sound["Vehicle speakers and microphone"]
+    end
+
+    phone <-->|"Bluetooth iAP2 handoff + Golf Wi-Fi hotspot"| radio
+    discovery <-->|"Bonjour and CarPlay Control API"| phone
+    phone <-->|"Wireless CarPlay session"| session
+    session <--> receiver
+    receiver <--> display
+    receiver <--> sound
+
+    classDef phone fill:#e8f2ff,stroke:#4a82bb,color:#1f2937
+    classDef mib fill:#ecf7ee,stroke:#4b9b68,color:#1f2937
+    class phone phone
+    class radio,discovery,session,receiver,display,sound mib
+```
+
+### Inside the MIB software
+
+```mermaid
+flowchart TB
+    boot["One-boot selection<br/>cpu.conf + run.sh"]
+    wa["wirelessadapter.main<br/>Bluetooth iAP2 + radio setup"]
+    sal["sal.main<br/>LD_PRELOAD loads wcp_sp.so"]
+
+    subgraph library["wcp_sp.so inside sal.main"]
+        direction TB
+        ti["wcp_t / wcp_i<br/>Bonjour + invitation"]
+        pr["wcp_p / wcp_r<br/>Pairing, encrypted control,<br/>request translation"]
+        ma["wcp_m<br/>Video + event streams"]
+        audio["wcp_ab / wcp_a / wcp_aac<br/>AAC ↔ PCM + vehicle microphone"]
+        hooks["Part S · hooks R / G / A / F<br/>HMI start, session creation,<br/>completion and failure"]
+        ti --> pr
+        pr --> ma
+        pr --> audio
+        pr --> hooks
+    end
+
+    plugin["Existing CarPlay / AirPlay plug-in"]
+    hmi["HMI, display and vehicle I/O"]
+
+    boot --> wa
+    boot --> sal
+    wa <-->|"Bluetooth + Wi-Fi"| iphone["iPhone"]
+    iphone <-->|"Bonjour / invitation"| ti
+    iphone <-->|"Control + media over Wi-Fi"| pr
+    sal --> library
+    pr --> plugin
+    ma <--> plugin
+    audio <--> plugin
+    hooks <-->|"state + configuration"| hmi
+    plugin <--> hmi
+
+    classDef stock fill:#e8f2ff,stroke:#4a82bb,color:#1f2937
+    classDef extension fill:#ecf7ee,stroke:#4b9b68,color:#1f2937
+    classDef start fill:#fff4db,stroke:#bd8530,color:#1f2937
+    class wa,sal,plugin,hmi stock
+    class ti,pr,ma,audio,hooks extension
+    class boot start
+```
+
+The library is preloaded into the existing SAL process. Its socket and DNS-SD wrappers handle discovery, pairing and stream translation; the four process-local hooks connect wireless session state to the existing SAL and HMI path. The current vehicle prototype still needs a clean handoff to USB CarPlay when an iPhone is plugged in during a wireless session.
+
 ## Safety
 
 This project documents experimental work on one 2016 Golf 7 Variant with MIB2 Standard P0254T. Changes to infotainment software may interrupt CarPlay or other head-unit functions. Verify the exact hardware and software version, keep tested backups and a recovery path, and perform experiments with the vehicle parked. Work on equipment you own or are authorized to service. The [LICENSE](LICENSE) contains the warranty and liability terms.
