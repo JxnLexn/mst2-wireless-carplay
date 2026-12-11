@@ -110,6 +110,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase G2a: no connection without invitation](docs/experiments/phase-g/g2a-no-connection.md) — observe hotspot association without a request to the pairing-capable Mac receiver, 5 December 2026.
 - [Phase G2a: iOS sysdiagnose](docs/experiments/phase-g/g2a-ios-sysdiagnose.md) — confirm endpoint acceptance while finding no pending autoconnect, 5 December 2026.
 - [Phase G2c: transient pairing over WLAN](docs/experiments/phase-g/g2c-transient-pairing.md) — observe M1–M4 and decrypt the first `/auth-setup` request on the Mac receiver, 5 December 2026.
+- [Phase G2b: ambiguous no-pairing-bits control](docs/experiments/phase-g/g2b-ambiguous-control.md) — record that the iPhone still requested pairing under the reused device identity, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
