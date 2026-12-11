@@ -97,6 +97,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7b-2a V0–V1: inactive staging](docs/experiments/phase-c/v7b2a-v0-v1-staging.md) — verify the stock adapter and stage the corrected copy, 5 December 2026.
 - [Phase V7b-2a V2–V3: Bluetooth MFi authentication](docs/experiments/phase-c/v7b2a-v2-v3-authentication.md) — observe `AuthenticationSucceeded` and the iPhone's subsequent Wi-Fi configuration requests, then return to stock, 5 December 2026.
 - [Phase V7c-1: offline post-authentication replay](docs/experiments/phase-c/v7c1-offline-replay.md) — serialize transfers and exercise the observed iPhone message order with synthetic data, 5 December 2026.
+- [Phase V7c-1 V0–V1: inactive staging](docs/experiments/phase-c/v7c1-v0-v1-staging.md) — check the installed Wi-Fi configuration and stage the corrected probe, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
