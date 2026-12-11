@@ -155,6 +155,17 @@ python3 tools/wcp-bt/test_bt7b2a.py
 
 The host test passed 187 checks when V7b-2a was prepared. Its later V7c-1 replay extension brings the current suite to 196 checks. The [historical offline report](../docs/experiments/phase-c/v7b2a-offline-sequencing.md) records the earlier result. Any built executable must stay outside the public repository.
 
+## Phase G: transient pairing counterparty
+
+[`ap_pair.py`](ap_pair.py) implements the transient `POST /pair-setup` M1–M4 exchange and the encrypted control-channel frame decoder. It was prepared as a test-receiver component after the first `POST /pair-setup` observation. The [historical note](../docs/experiments/phase-g/g-pairing-counterparty.md) separates offline compatibility checks from later iPhone evidence.
+
+```sh
+python3 -m pip install cryptography srptools
+python3 tools/test_ap_pair.py
+```
+
+The independent `srptools` client and local socket test pass 83 checks. `srptools` is required only for the test. This module does not publish an iPhone capture or connect to a head unit.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.

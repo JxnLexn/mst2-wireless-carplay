@@ -102,6 +102,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase V7c-1 V3: return to stock](docs/experiments/phase-c/v7c1-v3-return.md) — verify the original adapter and normal wired CarPlay after the one-boot probe, 5 December 2026.
 - [Phase V7c-1: iOS sysdiagnose](docs/experiments/phase-c/v7c1-ios-sysdiagnose.md) — locate the stock receiver's `Unsupported` rejection during iPhone-led discovery, 5 December 2026.
 - [Phase G: same-identity receiver counterprobe](docs/experiments/phase-g/g-counterprobe-plan.md) — prepare a Mac comparison of stock and pairing-capable receiver descriptions, 5 December 2026.
+- [Phase G: transient pairing counterparty](docs/experiments/phase-g/g-pairing-counterparty.md) — implement and independently test M1–M4 and encrypted control-channel decoding offline, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
