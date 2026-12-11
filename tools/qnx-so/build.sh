@@ -8,7 +8,7 @@ LLVM=${LLVM:-/opt/homebrew/opt/llvm/bin}
 LLD=${LLD:-/opt/homebrew/bin/ld.lld}
 mkdir -p "$OUT"
 # Match the observed platform: ARMv7-A, VFPv3-D16, softfp.
-CFLAGS="--target=armv7a-none-eabi -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp \
+CFLAGS="--target=armv7a-none-eabi -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp -mno-unaligned-access \
  -fPIC -O2 -ffreestanding -fno-builtin -fno-stack-protector -fno-unwind-tables \
  -fno-asynchronous-unwind-tables -Wall -Wextra"
 # Match the observed loader shape: DT_HASH, REL, two LOAD segments.

@@ -22,7 +22,7 @@ fi
 [ "$WHAT" = qnx ] || { echo "usage: build.sh host|qnx" >&2; exit 2; }
 OUT=${OUT:-$HERE/build/qnx}; mkdir -p "$OUT"
 QSO="$HERE/../qnx-so"
-CFLAGS="--target=armv7a-none-eabi -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp \
+CFLAGS="--target=armv7a-none-eabi -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp -mno-unaligned-access \
  -fPIC -O2 -ffreestanding -fno-builtin -fno-stack-protector -fno-unwind-tables \
  -fno-asynchronous-unwind-tables -Wall -Wextra -I$HERE/qnx_include"
 LDFLAGS="-shared -T $QSO/qnx_so.ld --hash-style=sysv -z norelro -z max-page-size=0x1000 \

@@ -8,7 +8,7 @@ LLVM=${LLVM:-/opt/homebrew/opt/llvm/bin}
 LLD=${LLD:-/opt/homebrew/bin/ld.lld}
 SDP=${SDP:?Set SDP to your QNX 6.5 target/qnx6/armle-v7 directory}
 OUT="$HERE/build"; mkdir -p "$OUT"
-CF="--target=armv7a-none-eabi -marm -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp \
+CF="--target=armv7a-none-eabi -marm -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp -mno-unaligned-access \
  -O1 -ffreestanding -fno-builtin -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -Wall -Wextra"
 
 # Test program

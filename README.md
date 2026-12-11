@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record currently covers the vehicle's starting state, P0480 iAP2 Phases 0–2b, the intervening Bonjour and CarPlay Control API observations, Phases A1 and B1–B2, vehicle tests C0–C2b and V4–V7a, WMM tests W1–W5, the Apple IE/Pi transition, read-only module tests D0–D3, Phase O0–O4 offline analysis, vehicle stages E0–E3, and O8 module-reset tests T0–T3. E3 confirmed an Apple IE in transmitted hotspot frames. V7a showed that iOS accepted identification over the Golf's Bluetooth iAP2 link and then requested MFi authentication.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record follows the original stages from the starting state through the 5 December 2026 offline SAL-library build. Bluetooth iAP2 authentication and Wi-Fi handoff reached the iPhone, G2c completed transient pairing with a Mac test receiver, and P1 relayed AirPlay control messages to the stock MIB receiver. The H1b wireless SETUP exposed a missing SAL initialization path and a head-unit restart. The Phase S source and QEMU checks address that path offline; no complete Wireless CarPlay session on the MIB had been demonstrated by this date.
 
 ## Safety
 
@@ -133,6 +133,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase S O1/O4: USB and iAP2 checks](docs/experiments/phase-s/s-o1-o4-usb-and-connect.md) — trace immediate missing-endpoint failure and define USB ownership checks, 5 December 2026.
 - [Phase S O2/O3: manager reset and access](docs/experiments/phase-s/s-o2-o3-manager-reset.md) — map abandoned-start recovery and the manager state pointer, 5 December 2026.
 - [Phase S O5: optional Started status](docs/experiments/phase-s/s-o5-started-display.md) — separate session startup from HMI display and recent-device persistence, 5 December 2026.
+- [Phase S: first offline SAL library](docs/experiments/phase-s/s-offline-library-build.md) — build the guarded SAL prototype and verify host, static, and QEMU simulations, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 

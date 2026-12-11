@@ -17,3 +17,4 @@ raw/
 tools/wcp-pair/build/
 tools/qnx-so/build/
 tools/qnx-so/rtpatch/build/
+tools/wcp-sal/build/
