@@ -14,3 +14,5 @@ ugzzf_d408.bin
 tsd.mibstd2.system.wirelessadapter.main
 private/
 raw/
+tools/wcp-pair/build/
+tools/qnx-so/build/
