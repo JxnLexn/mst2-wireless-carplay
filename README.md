@@ -37,7 +37,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 flowchart TB
     subgraph radio["19–21 Nov · Radio and Bluetooth"]
         direction LR
-        p0480["P0480<br/>iAP2"] --> a1["A1<br/>Wi-Fi"] --> b["B1–B2<br/>BT probe"] --> c["C2b<br/>SPP"]
+        p0480["P0480<br/>iAP2"] --> a1["A1<br/>Wi-Fi"] --> b1["B1<br/>profile"] --> b2["B2<br/>BT probe"] --> c["C2b<br/>SPP"]
     end
 
     subgraph radio_detour["↳ iPhone silent on SPP"]
@@ -47,7 +47,7 @@ flowchart TB
 
     subgraph bt["21–23 Nov · iAP2 over Bluetooth"]
         direction LR
-        v4["V4–V5<br/>SPP connect"] --> v6["V6<br/>iAP2 link"] --> v7a["V7a<br/>identify"]
+        v4["V4<br/>SPP path"] --> v5["V5<br/>iPhone reply"] --> v6["V6<br/>iAP2 link"] --> v7a["V7a<br/>identify"]
     end
 
     subgraph auth_detour["↳ MFi read error"]
@@ -72,18 +72,57 @@ flowchart TB
 
     subgraph display["10 Dec · Display result"]
         direction LR
-        s4c["S4c<br/>USB image"] --> s4b["S4b<br/>Wi-Fi image"] --> h14["H14<br/>audio"]
+        s4c["S4c<br/>Mac relay"] --> s4b["S4b<br/>Wi-Fi image"] --> h14["H14<br/>audio"]
     end
 
     radio -.-> radio_detour --> bt -.-> auth_detour --> handoff --> receiver -.-> sal_detour --> display
 
     classDef path fill:#e8f2ff,stroke:#4a82bb,color:#1f2937
     classDef detour fill:#fff4db,stroke:#bd8530,color:#1f2937
-    class p0480,a1,b,c,v4,v6,v7a,v7b2,v7c,g,p0,f3,p1,s4c,s4b path
+    class p0480,a1,b1,b2,c,v4,v5,v6,v7a,v7b2,v7c,g,p0,f3,p1,s4c,s4b path
     class w,d,o,e,v7b1,v7b1b,v7b1c,h1b,f9,s,h14 detour
+
+    click p0480 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/p0480-iap2/phase-2b.md"
+    click a1 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-a/a1-wifi-pairing-gate.md"
+    click b1 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-b/b1-wireless-adapter-profile.md"
+    click b2 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-b/b2-bluetooth-prototype.md"
+    click c href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/c2b-peer-data-path.md"
+    click w href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-w/w2-w4-wmm-capture.md"
+    click d href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-d/d2-d3-read-result.md"
+    click o href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-o/o1-ap-template-path.md"
+    click e href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-e/e3c-e3d-result.md"
+    click v4 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v4-v2-result-and-return.md"
+    click v5 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v5-v2-vehicle-result.md"
+    click v6 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v6-v2-vehicle-result.md"
+    click v7a href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v7a-v2-identification-result.md"
+    click v7b1 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v7b1-v2-device-result.md"
+    click v7b1b href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v7b1b-v2b-usb-control.md"
+    click v7b1c href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v7b1c-offline-preparation.md"
+    click v7b2 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v7b2a-v2-v3-authentication.md"
+    click v7c href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-c/v7c1-v2-hotspot-and-pairing.md"
+    click g href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-g/g2c-transient-pairing.md"
+    click p0 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-p/p0-crypto-core.md"
+    click f3 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-f/f3-usb-pairing-bits.md"
+    click p1 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-p/p1-h0-h1-relay-result.md"
+    click h1b href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-p/p1-h1b-crash-cause.md"
+    click f9 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/f9-sal-usb-initialization.md"
+    click s href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s-offline-library-build.md"
+    click s4c href "https://github.com/JxnLexn/mst2-wireless-carplay#s4c"
+    click s4b href "https://github.com/JxnLexn/mst2-wireless-carplay#s4b"
+    click h14 href "https://github.com/JxnLexn/mst2-wireless-carplay#h14"
 ```
 
-S4c and S4b summarize verified vehicle results from 10 December; their detailed public write-ups are pending. The [full research record](docs/research-timeline.md) currently covers work through 5 December.
+### S4c
+
+On 10 December, a Mac-mediated session showed a sustained CarPlay image, controls, music, and Siri on the MIB.
+
+### S4b
+
+The iPhone connected over the Golf's Wi-Fi. The MIB displayed CarPlay video and responded to controls while the Mac relayed the invitation, pairing, and video. Wireless audio remains under investigation.
+
+### H14
+
+The next experiment examines wireless audio negotiation. Detailed public reports for these vehicle results are pending; the [full research record](docs/research-timeline.md) currently covers work through 5 December.
 
 <details>
 <summary><strong>P0480 · A · B — establish the starting point</strong> (19 November)</summary>
