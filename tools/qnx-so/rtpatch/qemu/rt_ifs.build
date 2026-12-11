@@ -1,0 +1,30 @@
+[linker="(40;1;)/qnx/host/linux/x86/usr/bin/ntoarmv7-ld -Ttext 0x%t -o%o %i /w/libstartup.a -L/qnx/target/qnx6/armle-v7/lib -L/qnx/target/qnx6/armle-v7/usr/lib -llzo -lucl -ldrvr"]
+[linker="(40;2;)cp %i %o"]
+[image=0x40200000]
+[virtual=armle-v7,raw] .bootstrap = {
+    startup-virt -v -S
+    PATH=:/proc/boot LD_LIBRARY_PATH=:/proc/boot procnto-smp -vvv
+}
+[+script] .script = {
+    procmgr_symlink ../../proc/boot/libc.so.3 /usr/lib/ldqnx.so.2
+    devc-serdebug -e -F -S
+    waitfor /dev/ser1 4
+    reopen /dev/ser1
+    display_msg "@@START"
+    display_msg "@@T6 MAP_FIXED from /proc/boot"
+    RTPATCH_M=3 LD_PRELOAD=/proc/boot/rtpatch.so /proc/boot/exec_pre ifs3
+    /proc/boot/exec_base ifsbase
+    display_msg "@@SCRIPT-END"
+}
+[type=link] /usr/lib/ldqnx.so.2=/proc/boot/libc.so.3
+[perms=+r,+x]
+libc.so.3
+procnto-smp
+devc-serdebug
+cp
+sleep
+rtpatch.so
+exec_base
+exec_pre
+exec_src
+run.
