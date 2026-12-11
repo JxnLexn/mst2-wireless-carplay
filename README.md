@@ -122,6 +122,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase P1 H1b: MIB restart after SETUP](docs/experiments/phase-p/p1-h1b-mib-restart.md) — observe the restart even after HID teardown and pause further relay runs for read-only diagnosis, 5 December 2026.
 - [Phase P1 H1b: SAL crash cause](docs/experiments/phase-p/p1-h1b-crash-cause.md) — trace the SETUP crash to a null service object in `carPlayCreated`, 5 December 2026.
 - [Phase F9: SAL USB initialization dependency](docs/experiments/phase-s/f9-sal-usb-initialization.md) — identify the USB-only service creation and compare S1–S3 ways to prepare a wireless session, 5 December 2026.
+- [Phase S1: SAL message path and guard design](docs/experiments/phase-s/s1-sal-message-path.md) — trace manager-thread initialization and draft a null-pointer guard, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
