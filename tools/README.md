@@ -189,6 +189,10 @@ The synthetic relay test passes 25 checks. The receiver probe needs macOS `dns-s
 
 [`qnx-so/rtpatch/`](qnx-so/rtpatch/qemu/README.md) contains a small ET_EXEC target, a preload library, and QEMU boot scripts that compare three ways of patching process text. The user supplies their own QNX 6.5 SDP and U-Boot image. No QNX files are included. The [historical result](../docs/experiments/phase-s/s1-qnx-runtime-patch.md) applies to the QEMU guest; it does not establish that the same method works on the vehicle.
 
+## Phase S: SAL prototype and one-boot selector
+
+[`wcp-sal/`](wcp-sal/README.md) contains the historical offline SAL library, host/QEMU fixtures, a one-boot selector, and an offline installation-file generator. The [build report](../docs/experiments/phase-s/s-offline-library-build.md) and [gate report](../docs/experiments/phase-s/s-install-gate-offline.md) separate source tests from vehicle evidence. The first A-hook address in this archived source was corrected after 5 December; this snapshot is not a vehicle-ready release.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.

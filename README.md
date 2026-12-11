@@ -13,7 +13,7 @@ Scope: the vehicle and software version listed above.
 
 ## Status
 
-This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record follows the original stages from the starting state through the 5 December 2026 offline SAL-library build. Bluetooth iAP2 authentication and Wi-Fi handoff reached the iPhone, G2c completed transient pairing with a Mac test receiver, and P1 relayed AirPlay control messages to the stock MIB receiver. The H1b wireless SETUP exposed a missing SAL initialization path and a head-unit restart. The Phase S source and QEMU checks address that path offline; no complete Wireless CarPlay session on the MIB had been demonstrated by this date.
+This is ongoing interoperability research. A complete Wireless CarPlay session on the test head unit remains the project goal. The public research record follows the original stages from the starting state through the 5 December 2026 offline SAL-library build and one-boot selector. Bluetooth iAP2 authentication and Wi-Fi handoff reached the iPhone, G2c completed transient pairing with a Mac test receiver, and P1 relayed AirPlay control messages to the stock MIB receiver. The H1b wireless SETUP exposed a missing SAL initialization path and a head-unit restart. The Phase S source and QEMU checks address that path offline; no complete Wireless CarPlay session on the MIB had been demonstrated by this date.
 
 ## Safety
 
@@ -134,6 +134,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase S O2/O3: manager reset and access](docs/experiments/phase-s/s-o2-o3-manager-reset.md) — map abandoned-start recovery and the manager state pointer, 5 December 2026.
 - [Phase S O5: optional Started status](docs/experiments/phase-s/s-o5-started-display.md) — separate session startup from HMI display and recent-device persistence, 5 December 2026.
 - [Phase S: first offline SAL library](docs/experiments/phase-s/s-offline-library-build.md) — build the guarded SAL prototype and verify host, static, and QEMU simulations, 5 December 2026.
+- [Phase S: one-boot SAL selector](docs/experiments/phase-s/s-install-gate-offline.md) — prepare inactive configuration variants and test the stock fallback, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
