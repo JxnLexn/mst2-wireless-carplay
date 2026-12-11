@@ -166,6 +166,10 @@ python3 tools/test_ap_pair.py
 
 The independent `srptools` client and local socket test pass 83 checks. `srptools` is required only for the test. This module does not publish an iPhone capture or connect to a head unit.
 
+## Phase G: QNX preload build experiment
+
+[`qnx-so/`](qnx-so/README.md) contains the generic clang/lld shared-library build from the 5 December feasibility work. It uses no proprietary QNX SDK files. Build output goes in the directory named by `OUT`; use an external directory when comparing against private firmware. The [historical analysis](../docs/experiments/phase-g/qnx-preload-feasibility.md) distinguishes ELF inspection from a runtime load test.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
