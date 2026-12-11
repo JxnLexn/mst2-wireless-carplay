@@ -174,6 +174,17 @@ The independent `srptools` client and local socket test pass 83 checks. `srptool
 
 [`wcp-pair/`](wcp-pair/README.md) contains the host-tested transient pairing core and a QNX ARM build. The host suite uses synthetic inputs and passes 195 checks. Monocypher is vendored unchanged under its own license; the P0 code has no network or device access.
 
+## Phase P1: Mac relay
+
+[`ap_proxy.py`](ap_proxy.py) performs transient pairing on a Mac test receiver, forwards decrypted RTSP to the stock MIB receiver, encrypts responses, and relays SETUP-advertised TCP/UDP ports. [`carplay_ctrl_probe.py`](carplay_ctrl_probe.py) supplies the Bonjour receiver, invitation, and `--proxy` entry point used through P1. It saves raw captures to an owner-only directory outside the repository; review them before sharing. The [historical P1 plan](../docs/experiments/phase-p/p1-relay-offline-plan.md) distinguishes offline checks from the later vehicle result.
+
+```sh
+python3 tools/test_ap_proxy.py
+python3 tools/carplay_ctrl_probe.py
+```
+
+The synthetic relay test passes 25 checks. The receiver probe needs macOS `dns-sd`, `cryptography`, and the local Wi-Fi/USB context described by each phase. Its read-only `car` mode additionally expects the pinned WirelessBridge checkout under `upstream/mib-std2-wirelessbridge/` and user-supplied `WCP_MIB_USER`/`WCP_MIB_PASSWORD` environment variables. No credentials or raw captures are stored in this repository. `--output DIR` selects a private output directory; the default is `~/WCP-private/`.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
