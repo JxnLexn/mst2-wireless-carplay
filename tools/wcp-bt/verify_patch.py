@@ -24,6 +24,7 @@ PROFILE_V7A = ROOT / "tools/profiles/p0254t-wa-v7a.json"
 PROFILE_V7B1 = ROOT / "tools/profiles/p0254t-wa-v7b1.json"
 PROFILE_V7B1B = ROOT / "tools/profiles/p0254t-wa-v7b1b.json"
 PROFILE_V7B1C = ROOT / "tools/profiles/p0254t-wa-v7b1c.json"
+PROFILE_V7B2 = ROOT / "tools/profiles/p0254t-wa-v7b2.json"
 PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
 PROFILE_ADF = ROOT / "tools/profiles/p0254t-wa-adf0.json"
 PROFILE_ADFE = ROOT / "tools/profiles/p0254t-wa-adfe.json"
@@ -38,6 +39,7 @@ SOURCE_V7A = ROOT / "tools/wcp-bt/wcp_bt_v7a.c"
 SOURCE_V7B1 = ROOT / "tools/wcp-bt/wcp_bt_v7b1.c"
 SOURCE_V7B1B = ROOT / "tools/wcp-bt/wcp_bt_v7b1b.c"
 SOURCE_V7B1C = ROOT / "tools/wcp-bt/wcp_bt_v7b1c.c"
+SOURCE_V7B2 = ROOT / "tools/wcp-bt/wcp_bt_v7b2.c"
 MODULE_SHA = "4a9c8bbdc61763fc3080368ed093ace13378f85da63f4f3ddb08c93d8a009933"
 MODULE_BASE = 0x18010000
 ADF_WINDOWS = (("ADF_EXP_1", 0x18010118, 16), ("ADF_EXP_2", 0x183718D8, 64),
@@ -80,16 +82,16 @@ def bl_target(word: int, address: int) -> int:
 def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
            ie_config: Path | None = None) -> None:
     record = json.loads((artifact_dir / "build.json").read_text(encoding="utf-8"))
-    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c")
-    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
+    extended = record["mode"] in ("probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c", "probe-v7b2")
+    require(record["mode"] in ("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c", "probe-v7b2", "restore", "wmm", "adf", "adf2", "adfw", "adft", "adfc", "adfe"), "unknown build mode")
     profile_path = PROFILE_ADFE if record["mode"] == "adfe" else \
                    PROFILE_ADF if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc") else \
                    PROFILE_WMM if record["mode"] == "wmm" else \
-                   PROFILE_V7B1C if record["mode"] == "probe-v7b1c" else PROFILE_V7B1B if record["mode"] == "probe-v7b1b" else PROFILE_V7B1 if record["mode"] == "probe-v7b1" else PROFILE_V7A if record["mode"] == "probe-v7a" else PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if record["mode"] == "probe-v3" else \
+                   PROFILE_V7B2 if record["mode"] == "probe-v7b2" else PROFILE_V7B1C if record["mode"] == "probe-v7b1c" else PROFILE_V7B1B if record["mode"] == "probe-v7b1b" else PROFILE_V7B1 if record["mode"] == "probe-v7b1" else PROFILE_V7A if record["mode"] == "probe-v7a" else PROFILE_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if record["mode"] == "probe-v3" else \
                    PROFILE_V2 if extended else PROFILE_V1
     profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
     hook_names = HOOK_NAMES_ADFE if record["mode"] == "adfe" else HOOK_NAMES_WMM if record["mode"] == "wmm" else \
-                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
+                 HOOK_NAMES_V4 if record["mode"] in ("probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c", "probe-v7b2") else HOOK_NAMES_V2 if extended else HOOK_NAMES_V1
     original = binary.read_bytes()
     patched_path = artifact_dir / "tsd.mibstd2.system.wirelessadapter.main"
     patched = patched_path.read_bytes()
@@ -341,6 +343,38 @@ def verify(binary: Path, artifact_dir: Path, module_image: Path | None = None,
                  b"V7b-1 sends no certificate") in extension and
                 b"WCP_SPP_UUID_SET_REQ" not in extension,
                 "V7b-1 observation boundary changed")
+    if record["mode"] == "probe-v7b2":
+        source = SOURCE_V7B2.read_bytes()
+        require(hashlib.sha256(source).hexdigest() == record["source_sha256"],
+                "V7b-2 source differs from the build record")
+        require({hook["at"] for hook in record["hooks"]} ==
+                {"0x15db50", "0x15db78", "0x1679d4", "0x167de0"},
+                "V7b-2 requires exactly four reviewed hook sites")
+        require(extension.count(b"/tsd/etc/sal/carplay/iap2.cfg") == 1 and
+                extension.count(b"/dev/i2c99") == 1 and
+                b"WCP V7b-1 Test" not in extension,
+                "V7b-2 paths or challenge boundary changed")
+        require(all(f"#define {name} {value}".encode() in source for name, value in
+                    (("DCMD_I2C_SEND", "0x80100505u"),
+                     ("DCMD_I2C_SENDRECV", "0xC0140507u"),
+                     ("DCMD_I2C_SET_BUS_SPEED", "0x80040502u"),
+                     ("CHIP_SPEED", "50000u"),
+                     ("CHIP_JOBS", "6u"),
+                     ("SIGN_MAX", "2u"),
+                     ("CHAL_LEN", "20u"),
+                     ("PKT_MAX", "1344u"))) and
+                b"DCMD_I2C_RECV" not in source,
+                "V7b-2 device commands or bounds changed")
+        require(source.count(b"chip_write(fd, 0x20,") == 1 and
+                source.count(b"chip_write(fd, 0x10,") == 1 and
+                source.count(b"chip_read_long(fd, 0x31,") == 1 and
+                source.count(b"chip_read_long(fd, 0x12,") == 1,
+                "V7b-2 chip register operations changed")
+        require(b"send AuthenticationCertificate (0xAA01" in extension and
+                b"send AuthenticationResponse (0xAA03" in extension and
+                b"AuthenticationSucceeded (0xAA05)" in extension and
+                b"WCP_SPP_UUID_SET_REQ" not in extension,
+                "V7b-2 authentication message path changed")
     if record["mode"] in ("adf", "adf2", "adfw", "adft", "adfc", "adfe"):
         mode = record["mode"]
         require(module_image is not None, f"--module-image is required for {mode} verification")

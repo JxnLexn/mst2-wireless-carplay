@@ -104,6 +104,23 @@ python3 tools/wcp-bt/test_bt7b1c.py
 
 The host test emulates the bridge's rejection of the old one-byte `SEND` with `stop=1`, and checks that the new `SENDRECV` sequence succeeds. The [historical V7b-1c report](../docs/experiments/phase-c/v7b1c-offline-preparation.md) records the offline status. For a private inactive file set, select `--probe-mode probe-v7b1c` in `make_install.py` and supply a separately built `restore` artifact.
 
+## Phase V7b-2: Bluetooth authentication responses
+
+[`wcp-bt/wcp_bt_v7b2.c`](wcp-bt/wcp_bt_v7b2.c) extends V7b-1c to answer the phone's certificate request with `0xAA01` and a valid 20-byte challenge with `0xAA03`. The certificate and signature come from the unit's own coprocessor at runtime; no such bytes or private key are embedded in this repository. The public source keeps bounded chip jobs, link retries, and log minimization. A 908-byte certificate produces one 928-byte iAP2 packet split into two radio transfers.
+
+```sh
+python3 tools/wcp-bt/test_bt7b2.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7b2-build --mode probe-v7b2
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7b2-build/probe-v7b2
+```
+
+The host test uses a synthetic certificate and a signature derived from its synthetic challenge. It checks 160 cases, including exact packet decoding, two radio chunks, malformed challenges, retry and job limits, and error paths that send nothing. The [offline report](../docs/experiments/phase-c/v7b2-offline-preparation.md) distinguishes this reconstruction from the historical vehicle artifact. To prepare an inactive file set, select `--probe-mode probe-v7b2` and supply a separately built `restore` artifact.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.
