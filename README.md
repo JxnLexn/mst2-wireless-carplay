@@ -33,15 +33,57 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 
 ## Phase map
 
-The letters are the original experiment families; the arrows follow the research sequence. Suffixes such as `V7b-2a` preserve the historical test IDs.
-
 ```mermaid
-flowchart LR
-    start["P0480 · A · B<br/>Baseline and feasibility"] --> radio["C · W · D · O · E<br/>Bluetooth and radio groundwork"]
-    radio --> handoff["V4–V7<br/>iAP2 and Wi-Fi handoff"]
-    handoff --> pairing["G · P · F<br/>Pairing and receiver path"]
-    pairing --> sal["F9 · S<br/>SAL session integration"]
+flowchart TB
+    subgraph radio["19–21 Nov · Radio and Bluetooth"]
+        direction LR
+        p0480["P0480<br/>iAP2"] --> a1["A1<br/>Wi-Fi"] --> b["B1–B2<br/>BT probe"] --> c["C2b<br/>SPP"]
+    end
+
+    subgraph radio_detour["↳ iPhone silent on SPP"]
+        direction LR
+        w["W<br/>WMM"] --> d["D<br/>module"] --> o["O<br/>beacon"] --> e["E3<br/>Apple IE"]
+    end
+
+    subgraph bt["21–23 Nov · iAP2 over Bluetooth"]
+        direction LR
+        v4["V4–V5<br/>SPP connect"] --> v6["V6<br/>iAP2 link"] --> v7a["V7a<br/>identify"]
+    end
+
+    subgraph auth_detour["↳ MFi read error"]
+        direction LR
+        v7b1["V7b-1<br/>diagnose"] --> v7b1b["V7b-1b<br/>compare"] --> v7b1c["V7b-1c<br/>repair"]
+    end
+
+    subgraph handoff["5 Dec · Wi-Fi handoff"]
+        direction LR
+        v7b2["V7b-2a<br/>MFi auth"] --> v7c["V7c-1<br/>Golf Wi-Fi"] --> g["G2c<br/>pairing"]
+    end
+
+    subgraph receiver["5 Dec · Receiver"]
+        direction LR
+        p0["P0<br/>crypto"] --> f3["F3<br/>USB control"] --> p1["P1<br/>MIB relay"] --> h1b["H1b<br/>SAL crash"]
+    end
+
+    subgraph sal_detour["↳ USB-only SAL setup"]
+        direction LR
+        f9["F9<br/>trace"] --> s["S<br/>integration"]
+    end
+
+    subgraph display["10 Dec · Display result"]
+        direction LR
+        s4c["S4c<br/>USB image"] --> s4b["S4b<br/>Wi-Fi image"] --> h14["H14<br/>audio"]
+    end
+
+    radio -.-> radio_detour --> bt -.-> auth_detour --> handoff --> receiver -.-> sal_detour --> display
+
+    classDef path fill:#e8f2ff,stroke:#4a82bb,color:#1f2937
+    classDef detour fill:#fff4db,stroke:#bd8530,color:#1f2937
+    class p0480,a1,b,c,v4,v6,v7a,v7b2,v7c,g,p0,f3,p1,s4c,s4b path
+    class w,d,o,e,v7b1,v7b1b,v7b1c,h1b,f9,s,h14 detour
 ```
+
+S4c and S4b summarize verified vehicle results from 10 December; their detailed public write-ups are pending. The [full research record](docs/research-timeline.md) currently covers work through 5 December.
 
 <details>
 <summary><strong>P0480 · A · B — establish the starting point</strong> (19 November)</summary>
