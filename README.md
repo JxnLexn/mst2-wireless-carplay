@@ -115,6 +115,7 @@ This project documents experimental work on one 2016 Golf 7 Variant with MIB2 St
 - [Phase G3: return to stock](docs/experiments/phase-g/g3-return.md) — verify the original adapter and normal wired CarPlay after the G probe, 5 December 2026.
 - [Phase P: pairing-library and Mac-relay plan](docs/experiments/phase-p/pairing-library-plan.md) — define offline, relay, library, and staged vehicle paths after G, 5 December 2026.
 - [Phase P0: socket path and crypto core](docs/experiments/phase-p/p0-crypto-core.md) — trace nonblocking receiver I/O and build a tested SRP/ChaCha core for host and QNX offline, 5 December 2026.
+- [Phase F3: USB pairing-bit behavior](docs/experiments/phase-f/f3-usb-pairing-bits.md) — observe iOS selecting transient pairing over USB when the test receiver advertises it, 5 December 2026.
 
 The [public log-analysis tool](tools/README.md) summarizes selected iAP2 events from locally captured logs.
 
