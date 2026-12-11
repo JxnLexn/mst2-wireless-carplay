@@ -71,7 +71,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu-conf", type=Path, required=True)
     parser.add_argument("--build-output", type=Path, required=True)
-    parser.add_argument("--probe-mode", choices=("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b"), default="probe")
+    parser.add_argument("--probe-mode", choices=("probe", "probe-v2", "probe-v3", "probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c"), default="probe")
     parser.add_argument("--include-wmm", action="store_true", help="include the Phase W AP probe")
     parser.add_argument("--include-adf", action="store_true", help="include the read-only Phase D probe")
     parser.add_argument("--include-adf2", action="store_true", help="include the read-only Phase E0 probe")

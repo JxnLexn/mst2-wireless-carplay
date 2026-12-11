@@ -87,6 +87,23 @@ python3 tools/wcp-bt/test_bt7b1b.py
 
 The host test covers 143 synthetic checks, including a chip that responds only after the speed change, an unsuccessful speed command, and the three-run limit. [V7b-1b's offline report](../docs/experiments/phase-c/v7b1b-offline-preparation.md) identifies the historical artifact separately. For a private inactive file set, select `--probe-mode probe-v7b1b` in `make_install.py` and supply a separately built `restore` artifact.
 
+## Phase V7b-1c: combined register read
+
+[`wcp-bt/wcp_bt_v7b1c.c`](wcp-bt/wcp_bt_v7b1c.c) corrects the device read form identified by the [I²C bridge analysis](../docs/experiments/phase-c/v7b1b-eio-call-form.md). It uses `DCMD_I2C_SENDRECV` for register selection and readback, retaining the synthetic challenge, run limit, and 50 kHz fallback of V7b-1b. It still sends no certificate or signature over Bluetooth.
+
+```sh
+python3 tools/wcp-bt/test_bt7b1c.py
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/build.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --upstream /path/to/mib-std2-wirelessbridge \
+  --output /path/to/new-private-v7b1c-build --mode probe-v7b1c
+/path/to/python-with-pyelftools-and-capstone tools/wcp-bt/verify_patch.py \
+  --binary /path/to/your/tsd.mibstd2.system.wirelessadapter.main \
+  --artifact-dir /path/to/new-private-v7b1c-build/probe-v7b1c
+```
+
+The host test emulates the bridge's rejection of the old one-byte `SEND` with `stop=1`, and checks that the new `SENDRECV` sequence succeeds. The [historical V7b-1c report](../docs/experiments/phase-c/v7b1c-offline-preparation.md) records the offline status. For a private inactive file set, select `--probe-mode probe-v7b1c` in `make_install.py` and supply a separately built `restore` artifact.
+
 ## Phase C0–C1: inactive start gate
 
 `wcp-bt/install/run.sh` is the published gate used to select the original wireless adapter unless a one-time `armed` file names an available probe or restore copy. Its comments were translated into English from the historical gate; its selection logic is unchanged. The design adapts the [MIT-licensed upstream boot selector](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/80e9e0cb7dd387e2fb97b7f142c7b941430209ff/native/boot), with the [upstream notice](../third_party/mib-std2-wirelessbridge-LICENSE) preserved.

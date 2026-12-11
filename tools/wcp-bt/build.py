@@ -25,6 +25,7 @@ PROFILE_V4 = ROOT / "tools/profiles/p0254t-wa-v4.json"
 PROFILE_V7A = ROOT / "tools/profiles/p0254t-wa-v7a.json"
 PROFILE_V7B1 = ROOT / "tools/profiles/p0254t-wa-v7b1.json"
 PROFILE_V7B1B = ROOT / "tools/profiles/p0254t-wa-v7b1b.json"
+PROFILE_V7B1C = ROOT / "tools/profiles/p0254t-wa-v7b1c.json"
 PROFILE_WMM = ROOT / "tools/profiles/p0254t-wa-wmm.json"
 PROFILE_ADF = ROOT / "tools/profiles/p0254t-wa-adf0.json"
 PROFILE_ADFE = ROOT / "tools/profiles/p0254t-wa-adfe.json"
@@ -32,6 +33,7 @@ SOURCE_BT = Path(__file__).with_name("wcp_bt.c")
 SOURCE_V7A = Path(__file__).with_name("wcp_bt_v7a.c")
 SOURCE_V7B1 = Path(__file__).with_name("wcp_bt_v7b1.c")
 SOURCE_V7B1B = Path(__file__).with_name("wcp_bt_v7b1b.c")
+SOURCE_V7B1C = Path(__file__).with_name("wcp_bt_v7b1c.c")
 SOURCE_WMM = Path(__file__).with_name("wcp_wmm.c")
 SOURCE_ADF = Path(__file__).with_name("wcp_adf.c")
 SOURCE_ADF2 = Path(__file__).with_name("wcp_adf2.c")
@@ -40,7 +42,7 @@ SOURCE_ADFT = Path(__file__).with_name("wcp_adft.c")
 SOURCE_ADFC = Path(__file__).with_name("wcp_adfc.c")
 SOURCE_ADFE = Path(__file__).with_name("wcp_adfe.c")
 UPSTREAM_COMMIT = "80e9e0cb7dd387e2fb97b7f142c7b941430209ff"
-MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "probe-v4": 1, "probe-v5": 1, "probe-v6": 1, "probe-v7a": 1, "probe-v7b1": 1, "probe-v7b1b": 1, "restore": 2, "wmm": 3, "adf": 4, "adf2": 5, "adfw": 6, "adft": 7, "adfc": 8, "adfe": 9}
+MODES = {"probe": 1, "probe-v2": 1, "probe-v3": 1, "probe-v4": 1, "probe-v5": 1, "probe-v6": 1, "probe-v7a": 1, "probe-v7b1": 1, "probe-v7b1b": 1, "probe-v7b1c": 1, "restore": 2, "wmm": 3, "adf": 4, "adf2": 5, "adfw": 6, "adft": 7, "adfc": 8, "adfe": 9}
 HOOKS_V1 = {"WA_REGISTER_CALLBACKS": "waa_wa_entry", "WA_PARSE": "wcp_rx"}
 HOOKS_V2 = {**HOOKS_V1, "WA_DISCONNECT_DEVICE": "wcp_disconnect"}
 HOOKS_V4 = {**HOOKS_V2, "WA_CONNECT_DEVICE": "wcp_connect"}
@@ -144,7 +146,7 @@ def build(mode: str, raw: bytes, upstream: Path, output: Path, clang: str,
     target_dir = output / mode
     target_dir.mkdir(mode=0o700)
     write_header(binding_data, target_dir / "profile_generated.h")
-    source = SOURCE_V7B1B if mode == "probe-v7b1b" else SOURCE_V7B1 if mode == "probe-v7b1" else SOURCE_V7A if mode == "probe-v7a" else SOURCE_ADFE if mode == "adfe" else SOURCE_ADFC if mode == "adfc" else SOURCE_ADFT if mode == "adft" else SOURCE_ADFW if mode == "adfw" else \
+    source = SOURCE_V7B1C if mode == "probe-v7b1c" else SOURCE_V7B1B if mode == "probe-v7b1b" else SOURCE_V7B1 if mode == "probe-v7b1" else SOURCE_V7A if mode == "probe-v7a" else SOURCE_ADFE if mode == "adfe" else SOURCE_ADFC if mode == "adfc" else SOURCE_ADFT if mode == "adft" else SOURCE_ADFW if mode == "adfw" else \
              SOURCE_ADF2 if mode == "adf2" else SOURCE_ADF if mode == "adf" else \
              SOURCE_WMM if mode == "wmm" else SOURCE_BT
     expected_hash = write_adf_expected(module_image, target_dir / "adf_expected.h") if mode == "adf" else \
@@ -255,11 +257,11 @@ def main() -> int:
             profile_path = PROFILE_ADFE if mode == "adfe" else \
                            PROFILE_ADF if mode in ("adf", "adf2", "adfw", "adft", "adfc") else \
                            PROFILE_WMM if mode == "wmm" else \
-                           PROFILE_V7B1B if mode == "probe-v7b1b" else PROFILE_V7B1 if mode == "probe-v7b1" else PROFILE_V7A if mode == "probe-v7a" else PROFILE_V4 if mode in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if mode == "probe-v3" else \
+                           PROFILE_V7B1C if mode == "probe-v7b1c" else PROFILE_V7B1B if mode == "probe-v7b1b" else PROFILE_V7B1 if mode == "probe-v7b1" else PROFILE_V7A if mode == "probe-v7a" else PROFILE_V4 if mode in ("probe-v4", "probe-v5", "probe-v6") else PROFILE_V3 if mode == "probe-v3" else \
                            PROFILE_V2 if mode == "probe-v2" else PROFILE_V1
             profile = json.loads(profile_path.read_text(encoding="utf-8"))["wa"]
             selected_hooks = HOOKS_ADFE if mode == "adfe" else HOOKS_WMM if mode == "wmm" else \
-                             HOOKS_V4 if mode in ("probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b") else \
+                             HOOKS_V4 if mode in ("probe-v4", "probe-v5", "probe-v6", "probe-v7a", "probe-v7b1", "probe-v7b1b", "probe-v7b1c") else \
                              HOOKS_V2 if mode in ("probe-v2", "probe-v3") else HOOKS_V1
             binding_data = binding(raw, profile, selected_hooks, Image, arm_bl_decode)
             build(mode, raw, args.upstream.resolve(), output, args.clang,
