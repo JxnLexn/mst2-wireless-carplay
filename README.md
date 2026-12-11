@@ -1,5 +1,8 @@
 # MST2 Wireless CarPlay
 
+> [!IMPORTANT]
+> **Latest vehicle result · 10 December 2026:** The iPhone connected over the Golf's Wi-Fi, and CarPlay video and controls appeared on the MIB display. A Mac still handled the invitation, pairing, and video relay. **Working on:** wireless audio compatibility and moving the relay into the MIB. Detailed public reports currently cover work through 5 December.
+
 Independent research into adding adapter-free Wireless CarPlay to the USB-only MIB2 Standard (MST2) head unit in a 2016 Volkswagen Golf 7 Variant. The approach reuses its built-in Wi-Fi module, which supports hotspot and client modes.
 
 ## Tested platform
