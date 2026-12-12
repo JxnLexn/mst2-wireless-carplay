@@ -9,3 +9,5 @@ An exception-unwinding check in QNX exposed an important boundary. Exceptions pa
 The invitation path later passed QNX guest test T2g 15/15 with a substitute Bonjour service and a real loopback TCP receiver. The source code was the same combined library tested in the earlier [B1–B5 report](../phase-p/p-b1-b5-offline-build.md). The substitute did not prove that the MIB's mDNS daemon, Wi-Fi interface timing, or iPhone would behave the same way.
 
 After [S4c](s4c-vehicle-session.md) on 10 December, the S5/S6 configuration was revised to include the known HMI identity and `Started`. The combined build gained the [P2b media layer](../phase-p/p2b-media-path-offline.md) and its later audio-port fix. Updating that combined binary on the vehicle was a separate future stage; S5/S6 were still untested on the MIB at the cutoff.
+
+The 11 December follow-up reached [S5a](s5a-direct-mib-receiver.md) and then [S6a](s6a-autonomous-mib-session.md) on the vehicle.

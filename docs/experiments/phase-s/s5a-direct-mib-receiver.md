@@ -1,0 +1,15 @@
+# S5a: pairing and media processing on the MIB
+
+**Performed:** 11 December 2026. **Evidence:** one-boot MIB and relay logs, user-observed picture and audio, an offline diagnostic update, and post-restart checks. **Mac role:** Bonjour announcement and invitation only; the iPhone's CarPlay control and media connections went directly to the MIB.
+
+Before the vehicle run, the combined library gained a binary-plist helper, `/info` and `SETUP`/`TEARDOWN` translation, a per-stream audio core, and a UDP audio bridge. An external AAC implementation supplied LC decoding and ELD decoding/encoding. Its ARM build passed 55/55 emulator checks against reference audio and a separate 52/52 host codec check. Focused host checks for the request translator, audio core and bridge passed 50/50, 89/89 and 35/35 respectively. Those checks established the offline components; the vehicle run below tested their integration. The external codec source and binaries remain outside this public repository under their own licensing and patent terms.
+
+The combined `wcp_sp.so` library loaded with audio enabled. Its first attempt to publish pairing-capable Bonjour records on specific interfaces returned registration success, but the MIB's mDNS responder reported no active interface and sent no usable announcement on the Golf hotspot. For this test the Mac published a temporary announcement pointing to the MIB and sent the invitation. That workaround moved the session forward without placing the Mac in the media path.
+
+The iPhone paired directly with the MIB through transient pairing and opened the encrypted control channel. The library then translated the receiver's `/info` and audio `SETUP`, decrypted media and events, and converted AAC music to PCM for the existing CarPlay plug-in. The user saw a good picture and heard mostly stable music with rare short interruptions. A Siri stream also reached the MIB, but its voice output and transitions were inconsistent. The synchronous opening of the ELD bridge took about 312 ms; later diagnostics also recorded send-buffer errors from the plug-in. The microphone route and the source of the Siri delay were not yet established. Plugging in the iPhone did not switch this wireless session to USB CarPlay.
+
+An offline update changed Bonjour registration to the same all-interface mode as the stock plug-in and added an invitation search in that mode. It also kept an ELD decoder and encoder ready to reduce Siri startup delay. The revised combined library passed focused host tests; it had not yet been exercised in the Golf at that point. A separate diagnostic repeat with the earlier announcement workaround ended before a wireless session when the vehicle's 12 V battery ran low. Its one-boot markers had been consumed. The successful S5a boot ended with a button restart and a read-only check that the original SAL and wireless adapter were selected.
+
+S5a established direct MIB-side pairing, control, picture and music. [S6a](s6a-autonomous-mib-session.md) tested whether the MIB could also announce and invite without the Mac.
+
+Selected redacted event summaries are [here](../../../evidence/phase-s/s4d-s6u-redacted.md).
