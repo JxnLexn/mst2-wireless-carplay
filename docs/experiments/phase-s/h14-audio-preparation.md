@@ -15,3 +15,5 @@ A conditional Mac-relay variant was prepared to convert AAC to PCM for the stock
 For a future MIB-only implementation, static analysis found that the installed AAC decoder supports AAC-LC/SBR but not ELD and exposes no ELD encoder. An external AAC implementation was therefore evaluated **offline only**. A small C wrapper passed 52/52 host checks against AudioToolbox and produced an approximately 1.25 MB ARM/QNX test library with imports limited to the MIB libc. The external source was not added to this public repository; its licensing and patent terms remain separate. The later 11 December ARM-emulator tests and integration work lie outside this 10 December record.
 
 **Open at this cutoff:** S4d must show which `/info` description iOS accepts and which audio format it chooses. Only then can a vehicle audio path or a codec requirement be concluded.
+
+The subsequent [S4d–S4g vehicle record](s4d-s4g-wireless-audio.md) covers the 11 December results.
