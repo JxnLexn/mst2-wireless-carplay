@@ -1,7 +1,7 @@
 # MST2 Wireless CarPlay
 
 > [!IMPORTANT]
-> **Latest vehicle result · 11 December 2026 (S6a):** In a staged test with a brief USB CarPlay prelude, the Golf's MIB announced its receiver, invited the iPhone, and ran a wireless session without a Mac. Picture, music, Siri, and a phone call worked, including the vehicle microphone for Siri and the call. **Working on:** switching an active wireless session to USB when the iPhone is plugged in, and further reliability checks. After the one-boot test, a button restart selected the original services. Detailed public reports cover work through 10 December.
+> **Latest vehicle result · 11 December 2026 (S6u):** The Golf's MIB started Wireless CarPlay after boot without a cable or Mac. Earlier S6a runs confirmed picture, music, Siri, a call and the vehicle microphone. S6u switched an active wireless session to USB CarPlay twice and returned to wireless after unplugging in one run. One cable insertion was missed, and a later return to wireless needed a diagnostic invitation. **Working on:** repeatable handoff and longer reliability checks. The experiment used one-boot selection of the modified services.
 
 Independent research into adding adapter-free Wireless CarPlay to the USB-only MIB2 Standard (MST2) head unit in a 2016 Volkswagen Golf 7 Variant. The approach reuses its built-in Wi-Fi module, which supports hotspot and client modes.
 
@@ -16,23 +16,21 @@ Scope: the vehicle and software version listed above.
 
 ## Research status
 
-**Published through 10 December 2026.** The goal is an integrated Wireless CarPlay session on the tested MIB2 Standard unit.
+**Published through 11 December 2026.** The goal is a reliable integrated Wireless CarPlay session on the tested MIB2 Standard unit.
 
-| Layer | Result by 10 December | Evidence |
+| Layer | Result by 11 December | Evidence |
 | --- | --- | --- |
 | Bluetooth and Wi-Fi handoff | The Golf completed Bluetooth iAP2 authentication; the iPhone joined its hotspot as a CarPlay network. | [V7b-2a](docs/experiments/phase-c/v7b2a-v2-v3-authentication.md) · [V7c-1](docs/experiments/phase-c/v7c1-v2-hotspot-and-pairing.md) |
-| Receiver pairing | Transient pairing and the encrypted control channel worked with a Mac test receiver on the Golf hotspot. | [G2c](docs/experiments/phase-g/g2c-transient-pairing.md) |
-| SAL integration | The one-boot library loaded and its revised hooks passed three wired controls; S4 reached a wireless receiver session and cleaned up to `Idle`. | [S0–S3](docs/experiments/phase-s/s0-s3-vehicle-validation.md) · [S3b](docs/experiments/phase-s/s3b-vehicle-validation.md) · [S4](docs/experiments/phase-s/s4-mac-relay-first-session.md) |
-| Mac-mediated MIB session | S4c sustained the picture, controls, music, and Siri on the MIB while the iPhone used USB to the Mac. | [S4c](docs/experiments/phase-s/s4c-vehicle-session.md) |
-| Wireless iPhone session | S4b brought picture and controls over the Golf Wi-Fi, with the Mac still handling invitation, pairing, and media relay. | [S4b](docs/experiments/phase-s/s4b-wireless-picture.md) |
-| Wireless audio | No audio stream was established in S4b. iOS diagnostics point to receiver audio-format negotiation; alternative responses and conditional AAC translation were prepared offline. | [H14](docs/experiments/phase-s/h14-audio-preparation.md) |
-| Integrated MIB path | Part P and media translation passed host and QNX guest checks; the combined library's S5/S6 vehicle stages remained future work at this cutoff. | [B1–B5](docs/experiments/phase-p/p-b1-b5-offline-build.md) · [P2b](docs/experiments/phase-p/p2b-media-path-offline.md) |
+| Audio format and translation | S4d–S4g isolated the wireless AAC requirement and brought music to the Golf through a Mac relay; pacing and WMM reduced glitches in short runs. | [H14](docs/experiments/phase-s/h14-audio-preparation.md) · [S4d–S4g](docs/experiments/phase-s/s4d-s4g-wireless-audio.md) |
+| Receiver on the MIB | S5a moved pairing, encrypted control, picture and music onto the MIB; the Mac still announced and invited. | [S5a](docs/experiments/phase-s/s5a-direct-mib-receiver.md) |
+| Autonomous wireless session | S6a moved announcement and invitation onto the MIB. Picture, music, Siri, a call and the vehicle microphone worked without a Mac. | [S6a](docs/experiments/phase-s/s6a-autonomous-mib-session.md) |
+| USB transition | S6u demonstrated wireless-to-USB switching and a return to wireless in specific runs. A missed insertion and a missing repeat invitation remain open. | [S6u](docs/experiments/phase-s/s6u-usb-handoff.md) |
 
-At this 10 December documentation cutoff, the Mac handled invitation, pairing, and media relay. The newer S6a vehicle result is summarized in the status banner above; its detailed report is pending.
+The [chronological record](docs/research-timeline.md) includes the earlier Mac-mediated steps, their detours, and the 11 December integration runs. The one-boot prototypes and full raw device captures remain outside this public repository.
 
 ## How the prototype works
 
-These diagrams show the S6a vehicle prototype tested on 11 December 2026. The test used a brief USB CarPlay prelude before the wireless session. Its later wireless session ran on the MIB without a Mac.
+These diagrams show the S6a/S6u vehicle prototype tested on 11 December 2026. S6a used a brief USB CarPlay prelude; S6u also started wirelessly after a boot without a cable. The wireless sessions ran on the MIB without a Mac.
 
 ### From iPhone to the MIB display
 
@@ -78,10 +76,12 @@ flowchart TB
         ma["wcp_m<br/>Video + event streams"]
         audio["wcp_ab / wcp_a / wcp_aac<br/>AAC ↔ PCM + vehicle microphone"]
         hooks["Part S · hooks R / G / A / F<br/>HMI start, session creation,<br/>completion and failure"]
+        usb["Part S · hooks U / V<br/>USB insertion and removal"]
         ti --> pr
         pr --> ma
         pr --> audio
         pr --> hooks
+        usb --> hooks
     end
 
     plugin["Existing CarPlay / AirPlay plug-in"]
@@ -90,6 +90,7 @@ flowchart TB
     boot --> wa
     boot --> sal
     wa <-->|"Bluetooth + Wi-Fi"| iphone["iPhone"]
+    iphone <-->|"USB CarPlay when attached"| sal
     iphone <-->|"Bonjour / invitation"| ti
     iphone <-->|"Control + media over Wi-Fi"| pr
     sal --> library
@@ -103,11 +104,11 @@ flowchart TB
     classDef extension fill:#ecf7ee,stroke:#4b9b68,color:#1f2937
     classDef start fill:#fff4db,stroke:#bd8530,color:#1f2937
     class wa,sal,plugin,hmi stock
-    class ti,pr,ma,audio,hooks extension
+    class ti,pr,ma,audio,hooks,usb extension
     class boot start
 ```
 
-The library is preloaded into the existing SAL process. Its socket and DNS-SD wrappers handle discovery, pairing and stream translation; the four process-local hooks connect wireless session state to the existing SAL and HMI path. The current vehicle prototype still needs a clean handoff to USB CarPlay when an iPhone is plugged in during a wireless session.
+The library is preloaded into the existing SAL process. Its socket and DNS-SD wrappers handle discovery, pairing and stream translation; hooks R/G/A/F connect wireless session state to the existing SAL and HMI path. The S6u revision added hooks U/V for USB insertion and removal. The tested handoff still has intermittent detection and reinvitation gaps.
 
 ## Safety
 
@@ -172,12 +173,32 @@ flowchart TB
         h14["H14<br/>diagnosis"] --> s4de["S4d/e<br/>offline plans"]
     end
 
-    radio -.-> radio_detour --> bt -.-> auth_detour --> handoff --> receiver -.-> sal_detour --> implementation --> media --> display -.-> audio_detour
+    subgraph audio11["11 Dec · Wireless audio"]
+        direction LR
+        s4de_run["S4d/e<br/>formats"] --> s4f["S4f<br/>first sound"] --> s4g["S4g<br/>WMM + pacing"]
+    end
+
+    subgraph mib11["11 Dec · MIB receiver"]
+        direction LR
+        s5a["S5a<br/>direct pairing"] -.-> mdnsfix["↳ mDNS<br/>interface fix"] --> s6a["S6a<br/>no Mac"]
+    end
+
+    subgraph usb11["11 Dec · USB transition"]
+        s6u["S6u<br/>USB handoff"]
+    end
+
+    subgraph operation11["11 Dec · Future operation"]
+        dplan["D0–D5<br/>offline plan"]
+    end
+
+    radio -.-> radio_detour --> bt -.-> auth_detour --> handoff --> receiver -.-> sal_detour --> implementation --> media --> display -.-> audio_detour --> audio11 --> mib11 --> usb11 --> operation11
 
     classDef path fill:#e8f2ff,stroke:#4a82bb,color:#1f2937
     classDef detour fill:#fff4db,stroke:#bd8530,color:#1f2937
     class p0480,a1,b1,b2,c,v4,v5,v6,v7a,v7b2,v7c,g,p0,f3,p1,s03,pb,f2,p2b,s3b,s4,s4c,s4b path
     class w,d,o,e,v7b1,v7b1b,v7b1c,h1b,f9,s,h14,s4de detour
+    class s4de_run,s4f,s4g,s5a,s6a,s6u path
+    class mdnsfix,dplan detour
 
     click p0480 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/p0480-iap2/phase-2b.md"
     click a1 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-a/a1-wifi-pairing-gate.md"
@@ -214,6 +235,14 @@ flowchart TB
     click s4b href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s4b-wireless-picture.md"
     click h14 href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/h14-audio-preparation.md"
     click s4de href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/h14-audio-preparation.md"
+    click s4de_run href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s4d-s4g-wireless-audio.md"
+    click s4f href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s4d-s4g-wireless-audio.md"
+    click s4g href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s4d-s4g-wireless-audio.md"
+    click s5a href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s5a-direct-mib-receiver.md"
+    click mdnsfix href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s5a-direct-mib-receiver.md"
+    click s6a href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s6a-autonomous-mib-session.md"
+    click s6u href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/s6u-usb-handoff.md"
+    click dplan href "https://github.com/JxnLexn/mst2-wireless-carplay/blob/main/docs/experiments/phase-s/d0-d5-persistent-operation-offline.md"
 ```
 
 <details>
@@ -298,6 +327,18 @@ S3b confirmed the corrected hooks. S4 reached a wireless receiver session; S4c k
 
 - [U1/S3b](docs/experiments/phase-s/s3b-vehicle-validation.md), [S4](docs/experiments/phase-s/s4-mac-relay-first-session.md), [S4c](docs/experiments/phase-s/s4c-vehicle-session.md), and [S4b](docs/experiments/phase-s/s4b-wireless-picture.md)
 - [H14 audio preparation](docs/experiments/phase-s/h14-audio-preparation.md) and [selected redacted events](evidence/phase-s/s3b-s4b-redacted.md)
+
+</details>
+
+<details>
+<summary><strong>S4d–S4g · S5a · S6a · S6u — sound, integration and USB transition</strong> (11 December)</summary>
+
+S4d–S4g found the wireless AAC requirement and brought music over the Mac relay. S5a moved pairing and media processing into the MIB. S6a moved announcement and invitation there too, then confirmed the vehicle microphone. S6u tested USB insertion/removal hooks and both transition directions, while exposing repeatability gaps.
+
+- [S4d–S4g audio](docs/experiments/phase-s/s4d-s4g-wireless-audio.md) and [S5a direct MIB receiver](docs/experiments/phase-s/s5a-direct-mib-receiver.md)
+- [S6a autonomous session](docs/experiments/phase-s/s6a-autonomous-mib-session.md) and [S6u USB handoff](docs/experiments/phase-s/s6u-usb-handoff.md)
+- [D0–D5 persistent-operation plan](docs/experiments/phase-s/d0-d5-persistent-operation-offline.md) (offline only)
+- [Selected redacted events](evidence/phase-s/s4d-s6u-redacted.md)
 
 </details>
 

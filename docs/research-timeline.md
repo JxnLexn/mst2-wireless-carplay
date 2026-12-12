@@ -1,4 +1,4 @@
-# Research timeline through 10 December 2026
+# Research timeline through 11 December 2026
 
 This index preserves the original chronological order and experiment IDs. The [README phase map](../README.md#phase-map) gives a shorter overview. Dates in the entries refer to the historical work; publication commits have their own dates.
 
@@ -128,3 +128,8 @@ This index preserves the original chronological order and experiment IDs. The [R
 - [Phase S4c: sustained MIB session](experiments/phase-s/s4c-vehicle-session.md) — hold image, touch/rotary control, music and Siri through the Mac relay, 10 December 2026.
 - [Phase S4b: wireless iPhone and Golf picture](experiments/phase-s/s4b-wireless-picture.md) — show CarPlay picture and controls over Golf Wi-Fi, isolate the missing audio stream, 10 December 2026.
 - [H14 and S4d/e: audio preparation](experiments/phase-s/h14-audio-preparation.md) — identify the iOS audio-format error and prepare response variants and conditional AAC translation offline, 10 December 2026.
+- [S4d–S4g: wireless audio through the Mac relay](experiments/phase-s/s4d-s4g-wireless-audio.md) — compare receiver audio descriptions, hear AAC music in the Golf, then reduce rebuffering and combine WMM with the Bluetooth probe, 11 December 2026.
+- [S5a: pairing and media on the MIB](experiments/phase-s/s5a-direct-mib-receiver.md) — observe the interface-bound Bonjour failure, use a Mac announcement and invitation, and run direct MIB-side pairing, picture and music, 11 December 2026.
+- [S6a: autonomous MIB session](experiments/phase-s/s6a-autonomous-mib-session.md) — move announcement and invitation to the MIB, then confirm Siri and a call through the vehicle microphone, 11 December 2026.
+- [S6u: wireless and USB transitions](experiments/phase-s/s6u-usb-handoff.md) — test USB insertion/removal hooks, both transition directions, a missed insertion and a missing repeat invitation, 11 December 2026.
+- [D0–D5: persistent-operation gates](experiments/phase-s/d0-d5-persistent-operation-offline.md) — prepare shared start decisions, early-failure fallback and bounded logs offline; no persistent vehicle start at this cutoff, 11 December 2026.
