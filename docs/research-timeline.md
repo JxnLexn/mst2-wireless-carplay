@@ -1,4 +1,4 @@
-# Research timeline through 11 December 2026
+# Research timeline through 12 December 2026
 
 This index preserves the original chronological order and experiment IDs. The [README phase map](../README.md#phase-map) gives a shorter overview. Dates in the entries refer to the historical work; publication commits have their own dates.
 
@@ -133,3 +133,7 @@ This index preserves the original chronological order and experiment IDs. The [R
 - [S6a: autonomous MIB session](experiments/phase-s/s6a-autonomous-mib-session.md) — move announcement and invitation to the MIB, then confirm Siri and a call through the vehicle microphone, 11 December 2026.
 - [S6u: wireless and USB transitions](experiments/phase-s/s6u-usb-handoff.md) — test USB insertion/removal hooks, both transition directions, a missed insertion and a missing repeat invitation, 11 December 2026.
 - [D0–D5: persistent-operation gates](experiments/phase-s/d0-d5-persistent-operation-offline.md) — prepare shared start decisions, early-failure fallback and bounded logs offline; no persistent vehicle start at this cutoff, 11 December 2026.
+- [Persistent S6u start in the Golf](experiments/phase-s/dec12-persistent-vehicle-start.md) — verify both selected services, stable watchers and a working Wireless CarPlay session; lockout and sleep/wake remain open, 12 December 2026.
+- [USB handoff and reconnection follow-up](experiments/phase-s/dec12-connection-followup.md) — observe working USB/Wireless transitions, a missed restart after a Wi-Fi pause, an interrupted setup and two unexplained picture-channel ends, 12 December 2026.
+- [Bounded reconnection in the offline testbed](experiments/phase-s/dec12-reconnection-offline.md) — exercise invitation retries, USB priority and link-loss gates on host and ARM/QNX; the full recovery path remains untested on the vehicle, 12 December 2026.
+- [Start-gate and diagnostic safety](experiments/phase-s/dec12-recovery-and-diagnostics.md) — test failure cases and bounded live diagnostics offline, with selected earlier vehicle records for context, 12 December 2026.
