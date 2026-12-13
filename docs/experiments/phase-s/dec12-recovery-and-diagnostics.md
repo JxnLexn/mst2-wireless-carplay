@@ -1,0 +1,11 @@
+# 12 December: start-gate and diagnostic safety work
+
+**Scope:** offline audit, revised local builds and selected earlier Golf records. This report separates those checks from the [first persistent vehicle start](dec12-persistent-vehicle-start.md).
+
+The initial persistent-start simulator exposed cases that its earlier green tests had missed: a declined enable action could change configuration, an old one-boot profile could leak into a later persistent start, an update could replace a file before reporting a conflict, and an incomplete installation or an asymmetric failed start could select only one member of the wireless-adapter/SAL pair. The management tools and start gates were revised to validate both components and the selected profile before changing files. A failed operation now preserves the prior state or attempts a checked restoration. Both start orders, lockout conditions and rollback paths were exercised in local simulations. Vehicle behavior under those injected failure conditions remained untested.
+
+The live SAL `log` and `status` views were bounded to a short tail of the library log. A separate full `diagnose` command requires a clearly ended session and rechecks the state before each system-log read. This matters because a full log query during the 11 December S6a session coincided with a heavily loaded display-manager watchdog event. The wireless-adapter management command named `status` still reads the system log, so it remains unsuitable as a lightweight live-session check.
+
+Other offline work addressed cleanup when a screen, control or event read is blocked during session teardown, and releasing audio resources after a stream ends. A separate synthetic load test delivered all 120 picture frames under its tested queue delays; removing audio packets triggered the audio gap handler. This shows which paths the testbed exercises, while leaving the cause of the Golf's intermittent picture-channel ends open. A diagnostic-only build records the first local channel-end event once per session; it had not run on the vehicle by 12 December.
+
+The published outcomes are the failure cases, guard behavior and test boundaries. Original MIB binaries, private logs, installation packages and device identifiers remain outside this repository.
