@@ -9,3 +9,5 @@ The plan also separates a persistent configuration from one-boot test configurat
 The shared gate logic was built and simulated offline on 11 December. Its focused shell suite passed 68/68 cases across the tested host shells, including incomplete installs, invalid state files, early failure, stabilization and log bounds. The SAL management simulation passed 139/139; the wireless-adapter management simulation passed 227/227. The MIB's own QNX shell behavior, the combined startup on the vehicle, sleep/wake behavior, and multi-day reliability were still unverified. No D-stage vehicle action was authorized or performed by 11 December.
 
 The [S6u report](s6u-usb-handoff.md) describes the last vehicle handoff observations before this offline plan.
+
+The [first persistent vehicle start](dec12-persistent-vehicle-start.md) followed on 12 December; this page retains the 11 December preparation cutoff.
