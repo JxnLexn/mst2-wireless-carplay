@@ -13,3 +13,5 @@ One later USB-to-wireless transition did not start automatically. The invitation
 The user later reported several hours of wireless music with one brief stutter. The library recorded a single late audio delivery around that moment; the exact radio cause was not measured. S6u demonstrated both directions of the handoff in specific runs, while the missed first insertion and the later missing invitation remain reliability gaps. The original-process fallback remained the one-boot recovery path.
 
 Selected redacted event summaries are [here](../../../evidence/phase-s/s4d-s6u-redacted.md).
+
+The [12 December vehicle follow-up](dec12-connection-followup.md) records later handoff and reconnection behavior; the [first persistent start](dec12-persistent-vehicle-start.md) is documented separately.
