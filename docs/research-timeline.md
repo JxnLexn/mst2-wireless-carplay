@@ -1,4 +1,4 @@
-# Research timeline through 12 December 2026
+# Research timeline through Wireless CarPlay 1.0
 
 This index preserves the original chronological order and experiment IDs. The [README phase map](../README.md#phase-map) gives a shorter overview. Dates in the entries refer to the historical work; publication commits have their own dates.
 
@@ -137,3 +137,8 @@ This index preserves the original chronological order and experiment IDs. The [R
 - [USB handoff and reconnection follow-up](experiments/phase-s/dec12-connection-followup.md) — observe working USB/Wireless transitions, a missed restart after a Wi-Fi pause, an interrupted setup and two unexplained picture-channel ends, 12 December 2026.
 - [Bounded reconnection in the offline testbed](experiments/phase-s/dec12-reconnection-offline.md) — exercise invitation retries, USB priority and link-loss gates on host and ARM/QNX; the full recovery path remains untested on the vehicle, 12 December 2026.
 - [Start-gate and diagnostic safety](experiments/phase-s/dec12-recovery-and-diagnostics.md) — test failure cases and bounded live diagnostics offline, with selected earlier vehicle records for context, 12 December 2026.
+- [R2/R3: automatic Wi-Fi recovery](experiments/phase-s/dec13-r2-r3-reconnection.md) — R2 vehicle gap, R3 vehicle return without a Mac invitation, and their evidence limits, 13 December 2026.
+- [R5 control path and USB handoff](experiments/phase-s/dec13-dec14-r5-usb-and-control.md) — investigate a USB-transition crash, check a guard offline, and test later vehicle transitions, 13–14 December 2026.
+- [R4 Wi-Fi departure](experiments/phase-s/dec14-r4-wifi-departure.md) — correct participant matching, observe departures, then shorten stale-session closure in the Golf, 14 December 2026.
+- [Wireless CarPlay 1.0](experiments/phase-s/dec14-dec16-wireless-carplay-1-0.md) — combine the release profile, diagnose a previous lockout, install 1.0 and record first vehicle acceptance, 14–16 December 2026.
+- [Selected redacted events from 13–16 December](../evidence/phase-s/dec13-dec16-redacted.md) — condensed event sequence with separate vehicle and offline stages.
